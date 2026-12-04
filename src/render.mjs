@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { Drawing, front, point, random, range, side } from './drawing.mjs';
+import { Drawing, front, offset, point, random, range, side } from './drawing.mjs';
 import { beam, ground, box, roofField } from './materials.mjs';
 import { building, buttress, portal } from './architecture.mjs';
 import { awning, barrel, crate, ivy, lantern, market, sack, tuft } from './details.mjs';
@@ -9,19 +9,33 @@ const target = process.argv[2] ?? 'assets';
 const d = new Drawing();
 const rng = random(810384);
 const left = {x:0, y:0, w:294, depth:229, wall:328, rise:209};
-const right = {x:319, y:61, w:331, depth:282, wall:387, rise:293};
+const right = {x:319, y:61, w:331, depth:252, wall:387, rise:293};
 const P = (coords) => coords.map(point);
 
 ground(d,rng);
+for(const [x,y,rx,ry,angle] of [
+  [134,6,171,29,6],[457,50,175,32,6],[652,169,94,23,-25],
+  [491,-43,128,26,6],[26,-35,31,13,6],[81,-44,27,12,6],
+  [327,-21,48,17,6],[617,-8,40,17,6],[671,74,19,10,-16],
+]){
+  const p=point([x,y,4]);
+  d.ellipse(p,rx,ry,'url(#contact)','none',0,`transform="rotate(${angle} ${p.join(' ')})"`);
+}
 
 roofField(d,rng,(u,v)=>point([247+v*.31,29+u,306+v]),267,178,{shade:true,tile:25,pitch:19});
 building(d,rng,right,{major:true});
 ivy(d,rng,P([[565,59,441],[594,58,420],[607,58,383],[623,58,342],[630,58,296]]),{density:12,scale:.93});
 ivy(d,rng,P([[608,60,416],[592,58,397],[560,58,388],[539,58,375]]),{density:13,scale:.83});
 ivy(d,rng,P([[651,133,331],[650,117,302],[653,99,262],[653,94,222],[653,101,176]]),{density:12,scale:.85});
-buttress(d,rng,336,60,423,{inset:true});
 buttress(d,rng,605,55,441);
 building(d,rng,left);
+buttress(d,rng,371,39,448,{inset:true});
+
+const stall = front(0);
+const stallLip = front(-61);
+const stallLamp=stallLip(192,190);
+d.rect(stall,4,126,262,103,'url(#under-eave)','none',0);
+d.ellipse(offset(stallLamp,-1,47),93,93,'url(#lamp-spill)');
 
 const support = (a,b,w,fill)=>beam(d,rng,point(a),point(b),w,{fill});
 for(const x of [17,265]){
@@ -34,25 +48,29 @@ for(const offset of [2,273])box(d,offset,-6,4,22,22,19,'#9b9097','#7f7881','#555
 market(d,rng,61,-12,7,160);
 market(d,rng,306,33,8,58,{small:true});
 
-const stall = front(0);
-const stallLip = front(-61);
 awning(d,rng,(u,v)=>stall(u+2,v+262),(u,v)=>stallLip(u+2,v+262),266,{depth:61,drop:62,panels:8});
 const nook = side(296);
 support([331,32,144],[294,32,96],5.3,'#47434e');
 awning(d,rng,(u,v)=>nook(u+17,v+188),(u,v)=>side(330)(u+17,v+188),89,{depth:39,drop:43,panels:4});
-lantern(d,stallLip(192,185),{scale:.86,hang:11});
+lantern(d,stallLamp,{scale:.89,hang:11});
 
-const entranceX=365, entranceY=35, entranceW=220;
-portal(d,rng,entranceX,entranceY,entranceW,254,(map,w,floor)=>{
-  const leftShelf=14;
-  market(d,rng,entranceX+w*.2+leftShelf,entranceY+6,floor+9,57,{small:true});
-  market(d,rng,entranceX+w*.61,entranceY+2,floor+8,69,{small:true});
-  awning(d,rng,front(entranceY+9,entranceX+131,floor+125),front(entranceY-18,entranceX+131,floor+125),63,{depth:28,drop:32,panels:4});
-  lantern(d,map(w*.41,floor+136),{scale:.55,hang:9});
+const entranceX=389, entranceY=35, entranceW=208;
+portal(d,rng,entranceX,entranceY,entranceW,289,(map,w,floor,recessY)=>{
+  const innerLamp=map(w*.38,floor+143);
+  d.ellipse(offset(innerLamp,-3,33),63,79,'url(#lamp-spill)');
+  market(d,rng,entranceX+w*.201,recessY+2,floor+9,57,{small:true});
+  market(d,rng,entranceX+w*.61,recessY-2,floor+8,66,{small:true});
+  awning(d,rng,front(recessY+5,entranceX+120,floor+139),front(recessY-21,entranceX+120,floor+139),64,{depth:26,drop:39,panels:4});
+  lantern(d,innerLamp,{scale:.63,hang:9});
 });
 
-lantern(d,point([351,25,232]),{scale:.88,bracket:14});
-lantern(d,point([601,29,235]),{scale:.91,bracket:-12});
+const leftEntryLamp=point([368,25,231]);
+const rightEntryLamp=point([615,29,243]);
+d.ellipse(offset(leftEntryLamp,21,37),68,87,'url(#lamp-spill)');
+d.ellipse(offset(rightEntryLamp,-10,42),73,98,'url(#lamp-spill)');
+d.ellipse(point([495,22,47]),93,28,'url(#lamp-spill)','none',0,'opacity=".50"');
+lantern(d,leftEntryLamp,{scale:.93,bracket:16});
+lantern(d,rightEntryLamp,{scale:.98,bracket:-11});
 
 barrel(d,rng,19,-39,5,55,77);
 crate(d,rng,51,-51,4,44,37,8,{open:true,produce:true});

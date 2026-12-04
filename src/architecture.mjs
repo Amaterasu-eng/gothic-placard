@@ -1,5 +1,5 @@
 import { cubic, front, lerp, offset, path, pick, point, range, side } from './drawing.mjs';
-import { beam, boards, box, ink, masonry, openArch, rock, roofField, shadeStone, stoneColors } from './materials.mjs';
+import { beam, boards, box, ink, masonry, openArch, rock, roofField, stoneColors } from './materials.mjs';
 
 export function rosette(d, map, x, z, radius, fill = '#222633', accent = '#8c8994') {
   const shape = [];
@@ -156,18 +156,21 @@ function roof(d,rng,b,{major,drawGable}) {
   const back=depth+33;
   const riseTo=(u,v,sign)=> {
     const t=v/(high-eave);
-    const lip=11*(1-t)*(1-t)*(1-t);
-    return point([ridge+sign*(w*.5*(1-t)+lip),y-17+u,eave+v]);
+    const along=u/back;
+    const lip=15*(1-t)**3;
+    const fall=along*(major?87:62)*(.35+.65*t)-Math.sin(along*Math.PI)*4*t;
+    return point([ridge+sign*(w*.5*(1-t)+lip),y-17+u,eave+v-fall]);
   };
   roofField(d,rng,(u,v)=>riseTo(u,v,-1),back,high-eave,{pitch:22,tile:29,shade:true});
   drawGable();
-  roofField(d,rng,(u,v)=>riseTo(u,v,1),back,high-eave,{pitch:21,tile:29});
+  roofField(d,rng,(u,v)=>riseTo(u,v,1),back,high-eave,{pitch:major?19:18,tile:major?25:24});
   for(let u=0;u<back;u+=21){
     const a=riseTo(u,0,1), b=riseTo(Math.min(back,u+21),0,1);
     beam(d,rng,offset(a,0,1.5),offset(b,0,1.5),9,{fill:'#333642'});
-    const t=offset(a,-1,8);
-    d.poly([offset(t,-2,-2),offset(t,5,-3),offset(t,5,4),offset(t,-1,6)],'#585965',ink,.76);
-    d.line([offset(t,0,4),offset(t,0,0),offset(t,4,-1)],'#94909c',.65);
+    const t=offset(a,-1,11);
+    d.poly([offset(t,-4,-1),offset(t,-8,17),offset(t,-3,15),offset(t,6,-5)],'#424350',ink,.86);
+    d.poly([offset(t,-8,17),offset(t,-3,15),offset(t,-1,19),offset(t,-7,22)],'#282b37',ink,.75);
+    d.line([offset(t,-7,17),offset(t,-5,9),offset(t,1,-1),offset(t,5,-3)],'#a39ca6',.72,'opacity=".53"');
   }
   for(let u=back;u>=0;u-=25){
     const a=riseTo(Math.max(0,u-25),high-eave,1), b=riseTo(u,high-eave,1);
@@ -201,8 +204,9 @@ export function building(d,rng,b,{major=false}={}){
     }
     for(const line of [23,145,163,wall-15])
       trim(d,rng,s,[0,line],[depth,line],line===145?14:8,{fill:'#575866'});
+    d.rect(s,0,4,depth,wall-4,'url(#side-depth)','none',0);
     halfTimber(d,rng,f,0,wall-75,w,75,5,1);
-    d.rect(s,0,wall-78,depth,78,'url(#under-eave)','none',0);
+    d.rect(s,0,wall-101,depth,101,'url(#under-eave)','none',0);
     for(const u of [13,77,w-89,w-59])
       lancet(d,rng,f,u,177,28,88,'dark',{twin:false});
   }else{
@@ -213,6 +217,8 @@ export function building(d,rng,b,{major=false}={}){
     trim(d,rng,f,[2,34],[w-1,34],11);
     trim(d,rng,s,[0,34],[depth,34],11);
     trim(d,rng,f,[3,211],[w-2,211],13);
+    d.rect(s,0,foundation,depth,wall-foundation,'url(#side-depth)','none',0);
+    d.rect(s,0,wall-79,depth,79,'url(#under-eave)','none',0);
   }
   d.rect(f,0,wall-64,w,67,'url(#under-eave)','none',0);
   roof(d,rng,b,{major,drawGable:()=>gable(d,rng,f,w,wall,rise,major)});
@@ -300,6 +306,8 @@ const evolve=(x)=>((Math.round(x)*13)%11+11)%11;
 
 export function portal(d,rng,x,y,w,h,contents){
   const map=front(y,x);
+  const recessY=y+24;
+  const back=front(recessY,x);
   const floor=57;
   const roofTop=h+35;
   const roofLeft=map(-17,floor+h*.56);
@@ -310,29 +318,43 @@ export function portal(d,rng,x,y,w,h,contents){
     beam(d,rng,edge,crest,10,{fill:'#686674',nail:false});
     d.line([offset(edge,0,2),offset(crest,0,3)],'#b3a9b0',1.1);
   }
+  finial(d,crest,.58);
   rosette(d,map,w*.5,floor+h+1,19,'#353441','#a29ca7');
   entryMoulding(d,rng,map,0,floor,w,h);
-  const center=openArch(map,33,floor+7,w-66,h-64,.52);
+  const opening=[33,floor+7,w-66,h-64,.52];
+  const center=openArch(map,...opening);
+  const inner=openArch(back,...opening);
   d.masked('entry-recess',center,()=>{
-    boards(d,rng,map,33,floor+7,w-66,h-64,{shaded:true,stride:12});
-    d.rect(map,w*.37,floor+6,w*.34,h*.7,'#24232b','none');
-    d.rect(map,33,floor+13,w-66,h-65,'url(#well-shadow)','none',0);
-    d.rect(map,31,floor+13,w-62,10,'#555258',ink,1);
-    contents(map,w,floor);
-    rosette(d,map,w*.5,floor+h-103,24,'#252531','#a5a0aa');
-    const l=map(w*.5-29,floor+h-122), r=map(w*.5+29,floor+h-122), peak=map(w*.5,floor+h-149);
-    d.shape(path([l])+cubic(map(w*.5-22,floor+h-108),map(w*.5-6,floor+h-124),peak)+cubic(map(w*.5+6,floor+h-124),map(w*.5+22,floor+h-108),r),'none','#a9a0a9',1.45);
+    d.shape(center,'url(#entry-reveal)','none');
+    for(let v=floor+11;v<floor+h*.47;v+=13){
+      d.line([map(33,v),back(33,v)],'#0e0e16',1.0,'opacity=".8"');
+      d.line([map(33,v-1),back(33,v-1)],'#938681',.63,'opacity=".34"');
+    }
+    d.masked('entry-inner',inner,()=>{
+      boards(d,rng,back,33,floor+7,w-66,h-64,{shaded:true,stride:12});
+      d.rect(back,w*.37,floor+6,w*.34,h*.7,'#201e27','none');
+      d.rect(back,33,floor+13,w-66,h-65,'url(#well-shadow)','none',0);
+      d.rect(back,31,floor+13,w-62,10,'#5d5054',ink,1);
+      contents(back,w,floor,recessY);
+    });
+    d.shape(inner,'none','#1b1921',1.25);
+    rosette(d,map,w*.5,floor+h-103,23,'#24232b','#a5a0aa');
+    const l=map(w*.5-33,floor+h-120), r=map(w*.5+33,floor+h-120), peak=map(w*.5,floor+h-154);
+    const tracery=path([l])+cubic(map(w*.5-21,floor+h-100),map(w*.5-6,floor+h-121),peak)+cubic(map(w*.5+6,floor+h-121),map(w*.5+21,floor+h-100),r);
+    d.shape(tracery,'none','#28252e',3.3);
+    d.shape(tracery,'none','#ada1a1',1.25);
   });
   for(let i=3;i>=0;i--){
-    const width=w+25+(3-i)*10;
-    const left=x+(w-width)*.5;
+    const width=w+15+(3-i)*7;
+    const left=x+(w-width)*.5+(i%2?1.5:-1.9);
     const depth=19.5;
     const frontY=y-(4-i)*depth;
     const z=4+i*13;
     box(d,left,frontY,z,width,depth+4,13,'#9b9095','#7f7780','#60606d');
+    const joints=Array.from({length:7},(_,step)=>left+step*(width/6)+(step>0&&step<6?range(rng,-8,8):0));
     for(let step=0;step<6;step++){
-      const a=left+step*(width/6)+.25;
-      const b=left+(step+1)*(width/6)-.28;
+      const a=joints[step]+.25;
+      const b=joints[step+1]-.28;
       rock(d,rng,[[a,frontY,z+.3],[b,frontY,z+.3],[b,frontY,z+13],[a,frontY,z+13]].map(point),pick(rng,stoneColors),.93);
       rock(d,rng,[[a,frontY,z+13],[b,frontY,z+13],[b,frontY+depth,z+13],[a,frontY+depth,z+13]].map(point),pick(rng,['#9c939b','#928a94','#a8a0a5','#837e87']),.79);
     }

@@ -1,37 +1,52 @@
-import { lerp, offset, path, pick, point, quad, range } from './drawing.mjs';
+import { lerp, offset, path, pick, point, quad, random, range } from './drawing.mjs';
 
 export const ink = '#1c1e26';
-export const stoneColors = ['#666571','#716d77','#7c7881','#8a848d','#777481','#666975','#89858b'];
-export const shadeStone = ['#4e4e58','#55545e','#62616a','#676571','#575965','#6f6b74'];
+export const stoneColors = ['#62646e','#73747b','#81828a','#8e8d92','#787783','#6d707b','#88868b'];
+export const shadeStone = ['#4c4e59','#555661','#60616b','#696a74','#575a65','#6f6e77'];
 export const woodColors = ['#45454b','#545158','#5e5960','#484951','#626068','#515059'];
-const slateColors = ['#3d404c','#484b5a','#505260','#555563','#404451','#5e6070','#454858','#515564','#565867'];
+const slateColors = ['#383d49','#424754','#4d505d','#50535f','#3c424e','#555964','#444855','#4e5261','#535663'];
 
 export function rock(d, rng, corners, fill, weight = .85) {
+  const at=(u,v)=>lerp(lerp(corners[0],corners[1],u),lerp(corners[3],corners[2],u),v);
   const edges = corners.map((corner, i) => {
     const previous = corners[(i + 3) % 4];
     const next = corners[(i + 1) % 4];
-    const bite = lerp(lerp(corner, previous, .105), lerp(corner, next, .105), .52);
-    return [lerp(corner, previous, range(rng, .09, .25)), offset(bite, range(rng, -.9, .9), range(rng, -.65, .65)), lerp(corner, next, range(rng, .09, .27))];
+    const bite = lerp(lerp(corner, previous, .15), lerp(corner, next, .15), .52);
+    return [lerp(corner, previous, range(rng, .10, .29)), offset(bite, range(rng, -1.35, 1.35), range(rng, -.95, .95)), lerp(corner, next, range(rng, .10, .30))];
   });
-  const outline = edges.flat();
+  const tenon = at(range(rng,.34,.64),range(rng,.025,.10));
+  const crown = at(range(rng,.34,.69),range(rng,.91,.985));
+  const outline = [...edges[0],tenon,...edges[1],...edges[2],crown,...edges[3]];
   d.poly(outline, fill, ink, weight);
-  d.line([edges[2][2], edges[3][0], edges[3][1], edges[3][2]], '#c7bcc2', .73, 'opacity=".48"');
-  d.line([edges[0][2], edges[1][0], edges[1][1], edges[1][2]], '#22232c', .86, 'opacity=".59"');
-  const a = lerp(corners[0], corners[1], range(rng, .15, .76));
-  const b = lerp(corners[3], corners[2], range(rng, .18, .72));
-  const c = lerp(a, b, range(rng, .48, .79));
-  const chip = offset(c, range(rng, -3, 3), range(rng, -2, 2));
-  d.poly([edges[2][1], edges[3][1], lerp(edges[3][1],a,.24), lerp(edges[2][1],a,.29)],'#e0cdd1','none',0,'opacity=".093"');
-  d.poly([edges[0][1], edges[1][1], lerp(edges[1][1],b,.24), lerp(edges[0][1],b,.23)],'#24242f','none',0,'opacity=".17"');
-  if (rng() < .72) {
-    d.line([b, chip, offset(chip, range(rng, -2.0, 3.2), range(rng, 1, 4))], '#26232c', .59, 'opacity=".73"');
-    d.line([offset(b,.6,.7), offset(chip,.6,.7)], '#b7adb5', .56, 'opacity=".52"');
+  const upperLeft=at(.16,range(rng,.56,.77)), upperRight=at(.83,range(rng,.64,.83));
+  d.poly([edges[2][1],edges[2][2],crown,edges[3][0],edges[3][1],upperLeft,at(.48,.74),upperRight],
+    '#d1cdd1','none',0,'opacity=".18"');
+  d.poly([edges[0][1],edges[0][2],tenon,edges[1][0],edges[1][1],at(.9,.35),at(.68,.24),at(.49,.30),at(.14,.20)],
+    '#24242e','none',0,'opacity=".27"');
+  d.poly([edges[1][1],edges[1][2],edges[2][0],edges[2][1],upperRight,at(.75,.52),at(.91,.28)],
+    '#302d3b','none',0,'opacity=".18"');
+  d.line([edges[2][2],crown,edges[3][0],edges[3][1],edges[3][2]],'#ded4d6',.79,'opacity=".56"');
+  d.line([edges[0][2],tenon,edges[1][0],edges[1][1],edges[1][2]],'#252530',.92,'opacity=".80"');
+
+  const wear=random(Math.round(corners[0][0]*167+corners[0][1]*463));
+  for(let i=0;i<3;i++){
+    const u=range(wear,.16,.71),v=range(wear,.13,.67),wide=range(wear,.08,.28),high=range(wear,.08,.24);
+    const patch=[at(u,v),at(u+wide*.35,v+high*.88),at(u+wide*.64,v+high*.70),at(u+wide,v+high*.85),at(u+wide*.86,v+high*.26),at(u+wide*.4,v-high*.28)];
+    d.poly(patch,pick(wear,['#d3c9c8','#242632','#66626e','#a09e96']),'none',0,'opacity=".19"');
   }
-  for (let i = 0; i < 5; i++) {
-    const u = range(rng, .15, .84);
-    const p = lerp(lerp(corners[0],corners[1],u),lerp(corners[3],corners[2],u),range(rng,.21,.81));
-    const mark = offset(p,range(rng,1,3.8),range(rng,-.7,1.3));
-    d.line([p,mark,offset(mark,range(rng,.4,2.4),range(rng,-1,1))], pick(rng,['#242733','#d7cbd0']), range(rng,.45,.82), 'opacity=".36"');
+  if(wear()<.81){
+    const u=range(wear,.26,.73), direction=pick(wear,[-1,1]);
+    const points=[at(u*.7+.1,.965),at(u,.77),at(u+.105*direction,.63),at(u+.055*direction,.48)];
+    if(wear()<.42)points.push(at(u+.17*direction,.26),at(u+.12*direction,.13));
+    d.line(points.map(p=>offset(p,-.6,.80)),'#dcd0cd',.75,'opacity=".65"');
+    d.line(points,'#26252f',range(wear,.65,1.04),'opacity=".78"');
+    if(wear()<.43)d.line([points[2],at(u-.07*direction,.55),at(u-.15*direction,.58)],'#2d2b37',.55,'opacity=".57"');
+  }
+  for(let i=0;i<7;i++){
+    const u=range(wear,.11,.86),v=range(wear,.15,.86);
+    const p=at(u,v), mark=at(u+range(wear,.02,.11),v+range(wear,-.05,.05));
+    d.line([p,mark],pick(wear,['#242733','#d7cbd0']),range(wear,.42,.90),'opacity=".45"');
+    if(i<3)d.ellipse(p,range(wear,.30,.83),range(wear,.28,.65),'#2d2c37','none',0,'opacity=".42"');
   }
 }
 
@@ -39,18 +54,20 @@ export function masonry(d, rng, map, x, z, w, h, { shade = false, course = 17, b
   const palette = shade ? shadeStone : stoneColors;
   const count = Math.max(1, Math.round(h / course));
   const rise = h / count;
-  d.rect(map,x,z,w,h,'#35353f',ink,1.3);
+  const joints=Array.from({length:count+1},(_,row)=>z+row*rise+(row>0&&row<count?range(rng,-.14,.14)*rise:0));
+  d.rect(map,x,z,w,h,'#2c2d36',ink,1.3);
   for (let row = 0; row < count; row++) {
     let edge = 0;
     while (edge < w - .2) {
       const remaining = w - edge;
       let length = edge === 0 && row % 2 ? block * .52 : range(rng, block * .73, block * 1.16);
       if (remaining < length + block * .45) length = remaining;
-      const left = x + edge + .28;
-      const right = x + edge + length - .26;
-      const base = z + row * rise + .25;
-      const top = base + rise - .52;
-      rock(d,rng,[[left,base],[right,base],[right,top],[left,top]].map(([u,v])=>map(u,v)),pick(rng,palette));
+      const left = x + edge + .4;
+      const right = x + edge + length - .33;
+      const base = joints[row] + .20;
+      const top = joints[row+1] - .44;
+      const lean=range(rng,-1.7,1.7);
+      rock(d,rng,[[left,base],[right,base],[right+(edge+length<w?lean:0),top],[left+(edge>0?lean:0),top]].map(([u,v])=>map(u,v)),pick(rng,palette));
       edge += length;
     }
   }
@@ -104,8 +121,9 @@ export function beam(d, rng, a, b, w, { fill = '#373740', nail = true } = {}) {
 
 export function roofField(d, rng, map, w, h, { shade = false, pitch = 22, tile = 27 } = {}) {
   d.rect(map,0,0,w,h,'#252631',ink,2.1);
-  const rows = Math.round(h / pitch);
+  const rows = Math.max(1,Math.round(h / pitch));
   const step = h / rows;
+  const slate=(u,v)=>map(u,v+(1.40*Math.sin(u*.078+v*.061)+.83*Math.sin(u*.133-v*.052))*Math.sin(v/h*Math.PI));
   for(let row=rows-1;row>=0;row--){
     const bottom=row*step;
     const top=Math.min(h,bottom+step+2.7);
@@ -115,26 +133,43 @@ export function roofField(d, rng, map, w, h, { shade = false, pitch = 22, tile =
       if(w-cursor<span+tile*.38)span=w-cursor;
       const l=cursor;
       const r=cursor+span;
-      const nick=range(rng,.55,3.4);
+      const nick=range(rng,.6,3.9);
       const chip=l+span*range(rng,.33,.72);
-      const corners=[[l,top],[r,top],[r,bottom+nick],[r-3,bottom+.48],[chip+2,bottom+.12],[chip,bottom+1.3],[chip-2,bottom+.28],[l+range(rng,1.2,3.2),bottom+.35],[l,bottom+2.7]];
+      const curl=range(rng,0,2.1);
+      const corners=[[l,top],[r,top],[r,bottom+nick],[r-3,bottom+.48+curl],[chip+2,bottom+.24],[chip,bottom+range(rng,1.2,3.1)],[chip-2,bottom+.28],[l+range(rng,1.4,3.5),bottom+.50],[l,bottom+2.7]];
       const fill=shade?pick(rng,['#333642','#3d404d','#464958','#4d4d5a','#41444f']):pick(rng,slateColors);
-      d.plane(map,corners,fill,'#22252e',.86);
-      d.line([map(l+2,bottom+2),map(chip-2,bottom+1.66),map(chip,bottom+2.14),map(chip+3,bottom+1.3),map(r-3,bottom+1.7),map(r-1,bottom+nick+1)],'#a5a1b1',.79,'opacity=".65"');
-      d.plane(map,[[l+.7,bottom+3],[r-.5,bottom+3],[r-.9,bottom+5.9],[l+1.4,bottom+6.8]],'#242734','none',0,'opacity=".22"');
-      const u=l+range(rng,span*.25,span*.76);
-      if(rng()<.73) {
-        const crack=range(rng,2,step*.41);
-        d.line([map(u,bottom+.6),map(u-1.7,bottom+crack*.62),map(u+.7,bottom+crack)],'#1e202b',.59,'opacity=".68"');
+      const exposedEdge = corners.slice(2);
+      d.plane(slate,corners,fill,'#20232c',1.05);
+      d.plane(slate,exposedEdge.map(([u,v])=>[u,v+.63]).concat([
+        [l+.75,bottom+6.55],[chip-2,bottom+5.60],[chip+5,bottom+3.45],[r-.6,bottom+nick+1.80],
+      ]),'#a6a4af','none',0,'opacity=".30"');
+      d.plane(slate,[[l+.7,bottom+6],[chip,bottom+4],[r-.5,bottom+4+curl],[r-1,bottom+7.6],[chip+2,bottom+7.9],[l+1.4,bottom+9.3]],
+        '#242734','none',0,'opacity=".23"');
+      d.line(exposedEdge.map(([u,v])=>slate(u,v+.68)),'#c1bbc3',.73,'opacity=".55"');
+
+      const wear=random(Math.round(bottom*127+l*461+w*659));
+      const u=l+range(wear,span*.20,span*.77);
+      if(wear()<.78) {
+        const crack=range(wear,4,step*.66);
+        const splinter=[[u,bottom+1],[u-1.7,bottom+crack*.51],[u+.68,bottom+crack*.72],[u-.75,bottom+crack]];
+        d.line(splinter.map(([x,z])=>slate(x+.6,z+.5)),'#aba8b2',.54,'opacity=".56"');
+        d.line(splinter.map(([x,z])=>slate(x,z)),'#1c202b',.72,'opacity=".82"');
       }
-      for(let j=0;j<6;j++){
-        const k=l+range(rng,span*.12,span*.78);
-        const z=bottom+range(rng,3,step*.87);
-        d.line([map(k,z),map(k+range(rng,.4,4.2),z+range(rng,.2,3.6))],pick(rng,['#a1a0af','#242733','#9d929e']),range(rng,.43,.86),'opacity=".47"');
+      for(let j=0;j<9;j++){
+        const k=l+range(wear,span*.11,span*.84);
+        const z=bottom+range(wear,3,step*.80);
+        const tip=slate(Math.min(r-.6,k+range(wear,.2,3.6)),Math.min(top-.6,z+range(wear,.5,4.4)));
+        d.line([slate(k,z),tip],pick(wear,['#a1a0af','#242733','#9d929e']),range(wear,.46,.91),'opacity=".55"');
       }
-      if(rng()<.15){
-        const u=l+range(rng,4,span*.7), v=bottom+range(rng,3,step*.65);
-        d.plane(map,[[u-2,v],[u,v+2],[u+2,v+1],[u+3,v+2.4],[u+5,v-.4],[u+2.5,v-1.6],[u+1,v-.9]],'#aa9ca8','none',0,'opacity=".3"');
+      if(Math.sin(l*.048+bottom*.071)+Math.cos(l*.032-bottom*.031)+wear()>.89){
+        const v=bottom+range(wear,4,step*.64), k=l+span*range(wear,.31,.71);
+        const spread=span*range(wear,.15,.29);
+        d.plane(slate,[[k-spread,v],[k-spread*.48,v+2.6],[k-.9,v+1.7],[k+2,v+4.4],[k+spread,v+3.3],[k+spread*.86,v-1.6],[k+1,v-.4],[k-2,v-2.0]],
+          pick(wear,['#a09b98','#7e817d','#9e9aa4','#303743']),'none',0,'opacity=".48"');
+        for(let i=0;i<5;i++){
+          const x=k+range(wear,-spread,spread), z=v+range(wear,-.9,3.3);
+          d.ellipse(slate(x,z),range(wear,.28,.84),range(wear,.26,.59),'#bdb8ae','none',0,'opacity=".50"');
+        }
       }
       cursor=r;
     }
@@ -152,8 +187,8 @@ export function box(d, x, y, z, w, depth, h, top, face, shade, border = ink) {
 }
 
 export function ground(d, rng) {
-  const x = -56, y = -93, z = -12, w = 765, depth = 456, h = 16;
-  d.ellipse([686,758],515,75,'#20202a','none',0,'class="studio-shadow" filter="url(#shadow)" opacity=".38" transform="rotate(-5 686 758)"');
+  const x = -56, y = -93, z = -18, w = 765, depth = 428, h = 22;
+  d.ellipse([690,759],516,79,'#1b1b24','none',0,'class="studio-shadow" filter="url(#shadow)" opacity=".38" transform="rotate(-5 690 759)"');
   d.world([[x,y,z],[x+w,y,z],[x+w,y+depth,z],[x,y+depth,z]],'#494852',ink,2);
   for(let cursor=y;cursor<y+depth;){
     const len=Math.min(y+depth-cursor,range(rng,22,36));
@@ -166,9 +201,9 @@ export function ground(d, rng) {
     rock(d,rng,[[edge,y,z],[edge+len,y,z],[edge+len,y,z+h],[edge,y,z+h]].map(point),pick(rng,stoneColors),1.1);
     edge+=len;
   }
+  const seams=Array.from({length:17},(_,row)=>y+row*depth/16+(row>0&&row<16?range(rng,-4.5,4.5):0));
   for(let row=15;row>=0;row--){
-    const v=y+row*depth/16;
-    const v2=y+(row+1)*depth/16;
+    const v=seams[row],v2=seams[row+1];
     let edge=x;
     while(edge<x+w-.4){
       let len=edge===x&&row%2 ? range(rng,14,22) : range(rng,23,39);

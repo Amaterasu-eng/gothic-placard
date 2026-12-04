@@ -23,4 +23,4 @@ npm run render
 
 The render writes to `assets/`. The scene layout is in `src/render.mjs`, with roof and façade construction in `src/architecture.mjs`. Textures and props are generated in `src/materials.mjs` and `src/details.mjs`.
 
-The first render established the two gables, raised portal, and plinth. The next pass corrected the roof and awning overlaps. The final pass refined the pinnacles, masonry joints, and foliage.
+The early renders established the two gables, raised portal, and plinth and refined the overlaps and foliage. The latest pass deepens the recessed entry, reshapes the roof planes, adds chipped stone and split slate, and casts warm lantern light onto the jambs and pavement.

@@ -2,7 +2,7 @@ import { cubic, front, lerp, offset, path, pick, point, range, side } from './dr
 import { beam, boards, box, ink } from './materials.mjs';
 
 export function awning(d,rng,back,lip,w,{depth=64,drop=34,panels=7}={}){
-  const stripes=['#706c7e','#898492','#99919f','#7d7889','#a29ba8','#807b8c','#9e96a4','#777487'];
+  const stripes=['#807c8a','#888493','#95909d','#888493','#a19ba6','#8e8a98','#9993a1','#868391'];
   for(let i=0;i<panels;i++){
     const u=w*i/panels, v=w*(i+1)/panels;
     const a=back(u,0),b=back(v,0),c=lip(v,-drop),e=lip(u,-drop);
@@ -32,10 +32,10 @@ export function awning(d,rng,back,lip,w,{depth=64,drop=34,panels=7}={}){
   for(const a of [headerA,headerB])d.ellipse(a,3.8,4.6,'#7e7580','#262631',1.2);
 }
 
-export function lantern(d,base,{scale=1,glow=true,hang=0,bracket=0}={}){
+export function lantern(d,base,{scale=1,hang=0,bracket=0}={}){
   const center=offset(base,bracket,hang*scale);
   const p=(x,y)=>offset(center,x*scale,y*scale);
-  if(glow)d.ellipse(p(0,29),50*scale,57*scale,'url(#light)');
+  d.ellipse(p(0,33),32*scale,38*scale,'url(#lamp-bloom)');
   if(bracket){
     const from=offset(base,-Math.sign(bracket)*2,0), to=p(0,-8);
     d.ellipse(from,5,5,'#4b4851',ink,1.35);
@@ -47,16 +47,19 @@ export function lantern(d,base,{scale=1,glow=true,hang=0,bracket=0}={}){
     for(let i=0;i<hang*scale;i+=5)d.ellipse(offset(center,0,-i-4),1.35*scale,2.4*scale,'none','#28252c',1);
   }
   d.ellipse(p(0,0),3.7*scale,4.1*scale,'#827877',ink,1.35);
-  d.poly([p(0,1),p(5,9),p(16,16),p(13,20),p(-13,20),p(-16,16),p(-5,9)],'#5d5558',ink,1.45);
-  d.line([p(-13,16),p(-4,12),p(0,3),p(4,11),p(13,16)],'#a79a94',.87);
-  d.poly([p(-13,20),p(13,20),p(8,44),p(0,48),p(-8,44)],'url(#amber-glass)',ink,1.7);
-  d.poly([p(-13,21),p(-7,22),p(-4,43),p(-8,44)],'#b79973','none');
-  d.poly([p(13,21),p(7,22),p(4,43),p(8,44)],'#c6a678','none');
-  d.line([p(-7,21),p(-4,44),p(0,48),p(4,44),p(7,21)],'#51473f',1.26);
-  d.line([p(-1.5,24),p(-1,37)],'#fff0c1',1.6);
-  d.line([p(+3.8,25),p(3,37)],'#fff4d4',.75);
+  d.poly([p(0,1),p(5,9),p(16,16),p(13,20),p(-13,20),p(-16,16),p(-5,9)],'#534a4b',ink,1.45);
+  d.poly([p(-14,16),p(-5,13),p(0,4),p(1,12),p(-4,17)],'#b09273','none',0,'opacity=".68"');
+  d.line([p(-13,16),p(-4,12),p(0,3),p(4,11),p(13,16)],'#b6a387',.87);
+  d.line([p(-12,19),p(1,20),p(13,19)],'#f3c58c',.75,'opacity=".88"');
+  d.poly([p(-13,20),p(13,20),p(8,44),p(0,48),p(-8,44)],'url(#lamp-glass)',ink,1.7);
+  d.poly([p(-12,22),p(-7,22),p(-4,43),p(-8,44)],'#d6a467','none',0,'opacity=".55"');
+  d.poly([p(12,22),p(7,22),p(4,43),p(8,44)],'#bc8a59','none',0,'opacity=".67"');
+  d.ellipse(p(0,35),4.3*scale,8.6*scale,'#fffdf4','none',0,'opacity=".89"');
+  d.line([p(-7,21),p(-4,44),p(0,48),p(4,44),p(7,21)],'#544437',1.36);
+  d.line([p(-6.1,23),p(-3.3,40)],'#f2c88a',.6);
+  d.line([p(6.5,23),p(4,37)],'#f4d0a0',.63);
   d.poly([p(-10,43),p(-7,47),p(-3,48),p(0,56),p(3,48),p(7,47),p(10,43),p(0,44)],'#46414b',ink,1.2);
-  d.line([p(-7,45),p(0,47),p(7,45)],'#a19895',.76);
+  d.line([p(-7,45),p(0,47),p(7,45)],'#c2a282',.76);
 }
 
 export function barrel(d,rng,x,y,z,w=52,h=76,{produce=false}={}){

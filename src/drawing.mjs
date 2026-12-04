@@ -72,19 +72,24 @@ export class Drawing {
 
   svg({ background = false } = {}) {
     const backdrop = background ? `<path d="M0 0H${width}V${height}H0Z" fill="url(#studio)"/>
-      <path d="M0 0H${width}V${height}H0Z" filter="url(#paper)" opacity=".29"/>` : '';
+      <path d="M0 0H${width}V${height}H0Z" filter="url(#paper)" opacity=".16"/>` : '';
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="name description">
 <title id="name">The night apothecary</title>
 <desc id="description">An isometric Gothic shop with two slate gables, blue lancet windows, pale ivy, illuminated lanterns, market stalls, and a cobblestone plinth.</desc>
 <defs>
-  <radialGradient id="studio" cx=".49" cy=".35" r=".72"><stop stop-color="#919098"/><stop offset=".62" stop-color="#73747f"/><stop offset="1" stop-color="#4f525f"/></radialGradient>
+  <radialGradient id="studio" cx=".44" cy=".37" r=".78"><stop stop-color="#96949b"/><stop offset=".66" stop-color="#787780"/><stop offset="1" stop-color="#5a5a66"/></radialGradient>
   <linearGradient id="blue-glass" x2=".22" y2="1"><stop stop-color="#253549"/><stop offset=".43" stop-color="#456381"/><stop offset=".76" stop-color="#688eaa"/><stop offset="1" stop-color="#b9dbe9"/></linearGradient>
   <linearGradient id="amber-glass" x2=".2" y2="1"><stop stop-color="#554652"/><stop offset=".51" stop-color="#a99478"/><stop offset=".9" stop-color="#f8e6bf"/></linearGradient>
   <linearGradient id="awning-shade" x2=".1" y2="1"><stop stop-color="#251f2e" stop-opacity=".36"/><stop offset=".65" stop-color="#a69ead" stop-opacity="0"/><stop offset="1" stop-color="#29232d" stop-opacity=".17"/></linearGradient>
-  <linearGradient id="under-eave" x2=".17" y2="1"><stop stop-color="#151720" stop-opacity=".78"/><stop offset=".25" stop-color="#181a25" stop-opacity=".38"/><stop offset="1" stop-color="#151720" stop-opacity="0"/></linearGradient>
-  <linearGradient id="roof-light" x2=".76" y2="1"><stop stop-color="#c5bbc5" stop-opacity=".14"/><stop offset=".48" stop-color="#4f536b" stop-opacity="0"/><stop offset="1" stop-color="#141a2a" stop-opacity=".24"/></linearGradient>
+  <linearGradient id="under-eave" x2=".17" y2="1"><stop stop-color="#11131b" stop-opacity=".87"/><stop offset=".21" stop-color="#151822" stop-opacity=".59"/><stop offset=".61" stop-color="#171a27" stop-opacity=".14"/><stop offset="1" stop-color="#151720" stop-opacity="0"/></linearGradient>
+  <linearGradient id="roof-light" x2=".76" y2="1"><stop stop-color="#bbbcca" stop-opacity=".22"/><stop offset=".39" stop-color="#6e7281" stop-opacity=".08"/><stop offset=".65" stop-color="#1b2030" stop-opacity=".07"/><stop offset="1" stop-color="#111624" stop-opacity=".30"/></linearGradient>
   <linearGradient id="well-shadow" x2=".07" y2="1"><stop stop-color="#171720" stop-opacity=".88"/><stop offset="1" stop-color="#201e29" stop-opacity=".14"/></linearGradient>
-  <radialGradient id="light"><stop stop-color="#ffe4a8" stop-opacity=".36"/><stop offset=".38" stop-color="#ffe1a3" stop-opacity=".14"/><stop offset="1" stop-color="#ffe1a3" stop-opacity="0"/></radialGradient>
+  <linearGradient id="entry-reveal" x2=".66" y2=".9"><stop stop-color="#14141b"/><stop offset=".47" stop-color="#28252d"/><stop offset="1" stop-color="#53464b"/></linearGradient>
+  <linearGradient id="side-depth" x2="1" y2=".48"><stop stop-color="#252636" stop-opacity="0"/><stop offset=".52" stop-color="#1c1e2c" stop-opacity=".09"/><stop offset="1" stop-color="#111520" stop-opacity=".35"/></linearGradient>
+  <radialGradient id="contact"><stop stop-color="#0f111b" stop-opacity=".79"/><stop offset=".36" stop-color="#171722" stop-opacity=".46"/><stop offset=".74" stop-color="#171722" stop-opacity=".10"/><stop offset="1" stop-color="#1b1b25" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lamp-spill"><stop stop-color="#fff0cf" stop-opacity=".47"/><stop offset=".31" stop-color="#f8c992" stop-opacity=".26"/><stop offset=".64" stop-color="#ecab73" stop-opacity=".095"/><stop offset="1" stop-color="#dc8f59" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lamp-bloom"><stop stop-color="#fff2c6" stop-opacity=".58"/><stop offset=".32" stop-color="#ffd79b" stop-opacity=".20"/><stop offset="1" stop-color="#ec9a52" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lamp-glass" cx=".50" cy=".61" r=".73"><stop stop-color="#fffdf3"/><stop offset=".40" stop-color="#fff2d5"/><stop offset=".71" stop-color="#eac88a"/><stop offset="1" stop-color="#8f644e"/></radialGradient>
   <filter id="shadow" x="-.3" y="-.7" width="1.6" height="2.4"><feGaussianBlur stdDeviation="10"/></filter>
   <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".67" numOctaves="3" seed="91"/><feColorMatrix type="saturate" values="0"/></filter>
 </defs>
