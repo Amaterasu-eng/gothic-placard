@@ -1,0 +1,16 @@
+{
+  "name": "gothic-placard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A procedurally illustrated isometric Gothic shop",
+  "scripts": {
+    "render": "node src/render.mjs && node src/export.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2"
+  }
+}
