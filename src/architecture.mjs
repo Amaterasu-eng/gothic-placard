@@ -90,6 +90,7 @@ function gable(d,rng,map,w,base,rise,major) {
     trim(d,rng,map,[w*.15,base+4],[w*.29,base+rise*.5],7);
     trim(d,rng,map,[w*.85,base+4],[w*.71,base+rise*.5],7);
     trim(d,rng,map,[0,base+rise*.68],[w,base+rise*.68],8);
+    d.rect(map,0,base,w,rise,'url(#gable-wash)','none',0);
   });
   const window=major?[w*.405,base+28,w*.19,rise*.49]:[w*.39,base+22,w*.22,rise*.56];
   lancet(d,rng,map,...window);

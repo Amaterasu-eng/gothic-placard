@@ -23,4 +23,4 @@ npm run render
 
 The render writes to `assets/`. The scene layout is in `src/render.mjs`, with roof and façade construction in `src/architecture.mjs`. Textures and props are generated in `src/materials.mjs` and `src/details.mjs`.
 
-The early renders established the two gables, raised portal, and plinth and refined the overlaps and foliage. The latest pass deepens the recessed entry, reshapes the roof planes, adds chipped stone and split slate, and casts warm lantern light onto the jambs and pavement.
+The early renders established the two gables, recessed portal, stone plinth, and warm lantern light. The latest pass adds irregular contour wear, layered pigment washes, and branching ivy with individually shaded leaves. The SVG carries the same procedural finish as the PNG.

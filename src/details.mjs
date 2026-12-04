@@ -1,4 +1,4 @@
-import { cubic, front, lerp, offset, path, pick, point, range, side } from './drawing.mjs';
+import { cubic, front, lerp, offset, path, pick, point, random, range, side } from './drawing.mjs';
 import { beam, boards, box, ink } from './materials.mjs';
 
 export function awning(d,rng,back,lip,w,{depth=64,drop=34,panels=7}={}){
@@ -6,7 +6,7 @@ export function awning(d,rng,back,lip,w,{depth=64,drop=34,panels=7}={}){
   for(let i=0;i<panels;i++){
     const u=w*i/panels, v=w*(i+1)/panels;
     const a=back(u,0),b=back(v,0),c=lip(v,-drop),e=lip(u,-drop);
-    const middle=lip((u+v)/2,-drop-7.9);
+    const middle=lip((u+v)/2,-drop-range(rng,5.5,9.8));
     const fold=offset(middle,0,9);
     const dPath=path([a,b])
       +cubic(lerp(b,c,.34),offset(lerp(b,c,.72),-4,9),c)
@@ -15,6 +15,12 @@ export function awning(d,rng,back,lip,w,{depth=64,drop=34,panels=7}={}){
       +cubic(offset(lerp(a,e,.75),5,7),lerp(a,e,.34),a)+' Z';
     d.shape(dPath,stripes[i%stripes.length],ink,1.12);
     d.shape(dPath,'url(#awning-shade)','none',0);
+    const raised=lerp(a,b,.36), folded=lerp(e,middle,.68);
+    d.shape(path([raised])+cubic(lerp(a,e,.31),offset(lerp(a,e,.69),5,7),folded)
+      +cubic(lerp(b,c,.68),lerp(a,b,.72),raised)+' Z','url(#chalk)','none',0,'opacity=".58"');
+    const tucked=lerp(a,b,.83), tuckEnd=lerp(c,middle,.60);
+    d.shape(path([tucked])+cubic(lerp(b,c,.37),offset(lerp(b,c,.74),-1,4),tuckEnd)
+      +cubic(lerp(a,e,.63),lerp(a,b,.62),tucked)+' Z','url(#stain)','none',0,'opacity=".50"');
     const crease=path([lerp(a,b,.24)])+cubic(lerp(a,e,.32),offset(lerp(a,e,.72),1.2,5),lerp(fold,e,.79));
     d.shape(crease,'none','#d5c7c7',.96,'opacity=".72"');
     d.shape(path([lerp(a,b,.72)])+cubic(lerp(b,c,.32),offset(lerp(b,c,.63),-4,4),lerp(c,middle,.26)),'none','#4f4d5e',1.22,'opacity=".55"');
@@ -26,6 +32,10 @@ export function awning(d,rng,back,lip,w,{depth=64,drop=34,panels=7}={}){
     }
     const tie=lerp(e,c,.09);
     d.line([tie,offset(tie,-.7,4.4),offset(tie,1.25,8)],'#595463',1.05);
+    if(i%3!==0){
+      const fray=lerp(middle,i%2?e:c,range(rng,.16,.42));
+      d.line([fray,offset(fray,.8,2.1),offset(fray,.4,3.8)],'#beb2b6',.53,'opacity=".7"');
+    }
   }
   const headerA=back(-5,.6), headerB=back(w+4,.6);
   beam(d,rng,headerA,headerB,4.7,{fill:'#605b65',nail:false});
@@ -202,49 +212,89 @@ export function market(d,rng,x,y,z,w,{small=false}={}){
   d.line([f(clothX+2,ht-35),f(clothX+6,ht-42),f(clothX+29,ht-37),f(clothX+33,ht-33)],'#b7acb4',1.02);
 }
 
-function leaf(d,rng,base,angle,length,colors){
-  const step=(p,a,r)=>offset(p,Math.cos(a)*r,Math.sin(a)*r);
-  const tip=step(base,angle,length);
-  const a=step(lerp(base,tip,.43),angle-1.6,length*.29);
-  const b=step(lerp(base,tip,.40),angle+1.6,length*.25);
-  const a2=step(lerp(base,tip,.69),angle-1.7,length*.16);
-  const b2=step(lerp(base,tip,.66),angle+1.7,length*.16);
-  const dPath=path([base])+cubic(lerp(base,a,.57),step(a,angle+Math.PI,length*.10),a)
-    +path([lerp(a,a2,.38),a2]).replace(/^M/,' L')+cubic(lerp(a2,tip,.58),lerp(a2,tip,.81),tip)
-    +cubic(lerp(tip,b2,.7),b2,b2)+path([lerp(b2,b,.39),b]).replace(/^M/,' L')
-    +cubic(lerp(b,base,.25),lerp(b,base,.75),base)+' Z';
-  d.shape(dPath,pick(rng,colors),'#37313c',.76);
-  d.shape(path([base])+cubic(lerp(base,tip,.38),lerp(base,tip,.73),tip),'none','#ded3d4',.55,'opacity=".78"');
-  d.line([lerp(base,tip,.5),lerp(a,lerp(base,tip,.5),.3)],'#554d60',.49,'opacity=".72"');
+const polar = (p, angle, distance) => offset(p,Math.cos(angle)*distance,Math.sin(angle)*distance);
+const ivyColors = ['#b2afb8','#bfbccc','#a6a4b0','#9899a8','#8e91a1','#b3acb7','#c8c0c6'];
+const ivyShade = ['#676978','#777684','#828191','#898a99','#737789'];
+const grassColors = ['#7b7f81','#8c8d89','#737882','#a0999b','#667071'];
+
+function ivyLeaf(d,rng,{base,angle,length,shaded}){
+  const breadth=length*range(rng,.55,.93);
+  const twist=range(rng,-.20,.22);
+  const lobe=range(rng,.43,.65);
+  const tipBend=range(rng,-.23,.20);
+  const p=(u,v)=>polar(polar(base,angle,u*length),angle+Math.PI*.5,(v+u*twist)*breadth);
+  const l=p(.65,-lobe), r=p(.56,lobe*.90), tip=p(1,tipBend);
+  const leaf=path([p(0,0)])
+    +cubic(p(.08,-.09),p(-.04,-.30),p(.20,-.47))
+    +cubic(p(.19,-.37),p(.28,-.35),p(.34,-.24))
+    +cubic(p(.44,-.36),p(.53,-lobe*.9),l)
+    +cubic(p(.66,-lobe*.62),p(.65,-.25),p(.73,-.22))
+    +cubic(p(.82,-.26),p(.86,tipBend-.15),tip)
+    +cubic(p(.91,tipBend+.12),p(.85,.28),p(.70,.23))
+    +cubic(p(.65,.27),p(.57,lobe*.66),r)
+    +cubic(p(.43,lobe*.80),p(.38,.27),p(.31,.22))
+    +cubic(p(.27,.29),p(.19,.42),p(.09,.39))
+    +cubic(p(.08,.20),p(.02,.12),p(0,0))+' Z';
+  d.shape(leaf,pick(rng,shaded?ivyShade:ivyColors),'#49454f',range(rng,.49,.79));
+  d.shape(leaf,'url(#leaf-wash)','none',0);
+  d.shape(path([p(.07,-.04)])+cubic(p(.31,-.07),p(.53,-.01),p(.77,tipBend*.4)),
+    'none','#e1d7d4',.52,'opacity=".51"');
+  for(const [u,v] of [[.22,-.28],[.28,.21],[.48,-.30],[.53,.22]]){
+    d.shape(path([p(u*.78,0)])+cubic(p(u,-.015),p(u,v*.7),p(u+.06,v)),
+      'none','#ddd2ce',.38,'opacity=".36"');
+  }
+  if(!shaded){
+    d.shape(path([p(.23,-.27)])+cubic(p(.35,-.12),p(.61,-.21),p(.81,tipBend-.09))
+      +cubic(p(.66,-.03),p(.39,-.06),p(.23,-.27))+' Z','url(#chalk)','none',0,'opacity=".73"');
+  }
 }
 
-const ivyColors=['#b5aebd','#cac1ce','#9993a4','#aaa6b5','#8c889b','#c2bac5','#afa4b2','#77788b'];
-const grassColors=['#7b7f81','#8c8d89','#737882','#a0999b','#667071'];
-
-export function ivy(d,rng,stem,{density=15,scale=1}={}){
-  const samples=[];
+export function ivy(d,stem,{density=15,scale=1}={}){
+  const vineRng=random(Math.round(stem[0][0]*327+stem[0][1]*439+stem.at(-1)[1]*713));
+  const vines=[];
+  const leaves=[];
+  let main=path([stem[0]]);
+  let remaining=range(vineRng,1,density*.5);
   for(let i=0;i<stem.length-1;i++){
     const a=stem[i],b=stem[i+1];
-    const count=Math.max(1,Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/density));
-    for(let j=0;j<count;j++){
-      const t=j/count;
-      samples.push(offset(lerp(a,b,t),range(rng,-4,4)*scale,range(rng,-3,3)*scale));
+    const before=stem[Math.max(0,i-1)], after=stem[Math.min(i+2,stem.length-1)];
+    const c1=offset(a,(b[0]-before[0])*.18,(b[1]-before[1])*.18);
+    const c2=offset(b,(a[0]-after[0])*.18,(a[1]-after[1])*.18);
+    main+=cubic(c1,c2,b);
+    const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const heading=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    while(remaining<length){
+      const t=remaining/length;
+      const ab=lerp(a,c1,t), bc=lerp(c1,c2,t), cd=lerp(c2,b,t);
+      const p=lerp(lerp(ab,bc,t),lerp(bc,cd,t),t);
+      const cluster=range(vineRng,.67,1.3)*(1-(i+t)/(stem.length-1)*.24);
+      const spread=pick(vineRng,[-1,1]);
+      const arm=heading+range(vineRng,.60,1.80)*spread;
+      const twig=range(vineRng,4,13)*scale*cluster;
+      const joint=polar(p,arm,twig);
+      const tip=polar(joint,arm+range(vineRng,-.29,1.1),twig*range(vineRng,.5,1.23));
+      vines.push({dPath:path([p])+cubic(polar(p,heading,twig*.45),joint,tip), width:range(vineRng,.68,1.13)*scale});
+      const shadow=offset(joint,2.1,3.8);
+      d.ellipse(shadow,twig+4,twig*.68+6,'url(#leaf-shadow)','none',0,'opacity=".56"');
+      const count=pick(vineRng,[1,2,2,2,3,3,4]);
+      for(let j=0;j<count;j++){
+        const start=j===0?tip:lerp(p,joint,range(vineRng,.44,1));
+        const lean= j===0?arm+range(vineRng,-.37,.58): heading+spread*range(vineRng,-1.26,1.32);
+        const angle=lean+Math.sin(lean+Math.PI*.5)*.24;
+        const size=range(vineRng,11,24)*scale*cluster*(j===0?1.09:1);
+        const base=polar(start,angle,range(vineRng,1.3,4.4)*scale);
+        vines.push({dPath:path([start,base]),width:range(vineRng,.39,.72)*scale});
+        leaves.push({base,angle,length:size,shaded:vineRng()<.36});
+      }
+      remaining+=density*range(vineRng,.47,1.47)*(cluster>.83?.79:1.04);
     }
+    remaining-=length;
   }
-  samples.push(stem.at(-1));
-  d.line(samples,'#342f38',2.4*scale);
-  d.line(samples,'#9a8d98',.72*scale);
-  for(let i=0;i<samples.length;i++){
-    const p=samples[i],next=samples[Math.min(i+1,samples.length-1)];
-    const along=Math.atan2(next[1]-p[1],next[0]-p[0]);
-    const taper=1-i/samples.length*.35;
-    for(let j=0;j<3;j++){
-      const angle=along+(j===2?range(rng,-.54,.56):(j===0?-1:1)*range(rng,.6,1.44));
-      const size=range(rng,9,23)*scale*taper;
-      const base=offset(p,Math.cos(angle)*size*.38,Math.sin(angle)*size*.38);
-      d.line([p,base],'#77727e',.72*scale);
-      leaf(d,rng,base,angle,size,ivyColors);
-    }
+  d.shape(main,'none','#3d383f',1.9*scale,'opacity=".91"');
+  d.shape(main,'none','#8f807f',.82*scale,'opacity=".69"');
+  for(const twig of vines)d.shape(twig.dPath,'none','#7c7179',twig.width);
+  for(const shaded of [true,false]){
+    for(const leaf of leaves)if(leaf.shaded===shaded)ivyLeaf(d,vineRng,leaf);
   }
 }
 
@@ -252,8 +302,14 @@ export function tuft(d,rng,x,y,z,scale=1){
   const p=point([x,y,z]);
   const stems=Math.round(range(rng,4,8));
   for(let i=0;i<stems;i++){
+    const base=offset(p,range(rng,-1.7,1.7),0);
     const angle=range(rng,-2.9,-.22);
-    leaf(d,rng,offset(p,range(rng,-1.7,1.7),0),angle,range(rng,6.5,16)*scale,grassColors);
+    const blade=range(rng,6.5,16)*scale;
+    const bend=polar(base,angle+(angle<-1.5?.24:-.23),blade*.55);
+    const tip=polar(base,angle,blade);
+    const outer=polar(bend,angle-Math.PI*.5,range(rng,.9,1.9)*scale);
+    d.shape(path([base])+cubic(bend,outer,tip)+cubic(bend,bend,base)+' Z',
+      pick(rng,grassColors),'#4a474e',.47);
   }
 }
 

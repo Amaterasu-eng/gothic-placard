@@ -1,6 +1,6 @@
 import { lerp, offset, path, pick, point, quad, random, range } from './drawing.mjs';
 
-export const ink = '#1c1e26';
+export const ink = '#25252f';
 export const stoneColors = ['#62646e','#73747b','#81828a','#8e8d92','#787783','#6d707b','#88868b'];
 export const shadeStone = ['#4c4e59','#555661','#60616b','#696a74','#575a65','#6f6e77'];
 export const woodColors = ['#45454b','#545158','#5e5960','#484951','#626068','#515059'];
@@ -17,29 +17,33 @@ export function rock(d, rng, corners, fill, weight = .85) {
   const tenon = at(range(rng,.34,.64),range(rng,.025,.10));
   const crown = at(range(rng,.34,.69),range(rng,.91,.985));
   const outline = [...edges[0],tenon,...edges[1],...edges[2],crown,...edges[3]];
-  d.poly(outline, fill, ink, weight);
+  d.poly(outline, fill, ink, weight*.87);
+  d.poly(outline,'url(#stone-wash)','none',0);
   const upperLeft=at(.16,range(rng,.56,.77)), upperRight=at(.83,range(rng,.64,.83));
   d.poly([edges[2][1],edges[2][2],crown,edges[3][0],edges[3][1],upperLeft,at(.48,.74),upperRight],
-    '#d1cdd1','none',0,'opacity=".18"');
+    'url(#stone-chamfer)','none',0);
   d.poly([edges[0][1],edges[0][2],tenon,edges[1][0],edges[1][1],at(.9,.35),at(.68,.24),at(.49,.30),at(.14,.20)],
-    '#24242e','none',0,'opacity=".27"');
+    'url(#stain)','none',0,'opacity=".68"');
   d.poly([edges[1][1],edges[1][2],edges[2][0],edges[2][1],upperRight,at(.75,.52),at(.91,.28)],
-    '#302d3b','none',0,'opacity=".18"');
-  d.line([edges[2][2],crown,edges[3][0],edges[3][1],edges[3][2]],'#ded4d6',.79,'opacity=".56"');
-  d.line([edges[0][2],tenon,edges[1][0],edges[1][1],edges[1][2]],'#252530',.92,'opacity=".80"');
+    'url(#stain)','none',0,'opacity=".55"');
 
   const wear=random(Math.round(corners[0][0]*167+corners[0][1]*463));
-  for(let i=0;i<3;i++){
-    const u=range(wear,.16,.71),v=range(wear,.13,.67),wide=range(wear,.08,.28),high=range(wear,.08,.24);
+  d.line([lerp(edges[2][2],crown,range(wear,.05,.80)),crown,lerp(crown,edges[3][0],range(wear,.35,.93))],
+    '#e1d6d3',range(wear,.53,1.3),'opacity=".49"');
+  d.line([edges[3][0],edges[3][1],lerp(edges[3][1],edges[3][2],range(wear,.27,.87))],'#c9c4c7',.81,'opacity=".44"');
+  d.line([tenon,edges[1][0],edges[1][1],lerp(edges[1][1],edges[1][2],.70)],'#292733',range(wear,.61,1.07),'opacity=".70"');
+
+  for(let i=0;i<4;i++){
+    const u=range(wear,.13,.64),v=range(wear,.18,.63),wide=range(wear,.14,.29),high=range(wear,.14,.34);
     const patch=[at(u,v),at(u+wide*.35,v+high*.88),at(u+wide*.64,v+high*.70),at(u+wide,v+high*.85),at(u+wide*.86,v+high*.26),at(u+wide*.4,v-high*.28)];
-    d.poly(patch,pick(wear,['#d3c9c8','#242632','#66626e','#a09e96']),'none',0,'opacity=".19"');
+    d.poly(patch,pick(wear,['url(#chalk)','url(#stain)']),'none',0);
   }
-  if(wear()<.81){
+  if(wear()<.73){
     const u=range(wear,.26,.73), direction=pick(wear,[-1,1]);
     const points=[at(u*.7+.1,.965),at(u,.77),at(u+.105*direction,.63),at(u+.055*direction,.48)];
     if(wear()<.42)points.push(at(u+.17*direction,.26),at(u+.12*direction,.13));
-    d.line(points.map(p=>offset(p,-.6,.80)),'#dcd0cd',.75,'opacity=".65"');
-    d.line(points,'#26252f',range(wear,.65,1.04),'opacity=".78"');
+    d.line(points.map(p=>offset(p,-.6,.80)),'#dcd0cd',.69,'opacity=".56"');
+    d.line(points,'#26252f',range(wear,.61,1.04),'opacity=".66"');
     if(wear()<.43)d.line([points[2],at(u-.07*direction,.55),at(u-.15*direction,.58)],'#2d2b37',.55,'opacity=".57"');
   }
   for(let i=0;i<7;i++){
@@ -79,15 +83,18 @@ export function boards(d, rng, map, x, z, w, h, { shaded = false, stride = 13 } 
   for (let i = 0; i < sections; i++) {
     const left = x + i * piece;
     const fill = shaded ? pick(rng,['#34343d','#3b3a43','#41424a','#4e4b54','#46444e']) : pick(rng,woodColors);
-    d.rect(map,left,z,piece,h,fill,'#282832',.77);
-    d.line([map(left+1,z+2),map(left+1,z+h-2)],'#b9aab0',.6,'opacity=".27"');
+    d.rect(map,left,z,piece,h,fill,'#2d2b35',.66);
+    d.rect(map,left,z,piece,h,'url(#wood-wash)','none',0);
     const marks = Math.ceil(h / 23);
     for (let j = 0; j < marks; j++) {
       const u = left + range(rng,2,piece-.8);
       const start = z + range(rng,0,h);
       const length = Math.min(z+h-start,range(rng,5,40));
       const bend = range(rng,-1.7,1.7);
-      d.line([map(u,start),map(u+bend,start+length*.41),map(u,start+length)],pick(rng,['#1e2029','#a59a9d']),.58,'opacity=".54"');
+      const startPoint=map(u,start), middle=map(u+bend,start+length*.41), end=map(u,start+length);
+      d.poly([startPoint,map(u+1.5,start+length*.19),offset(middle,.8,.2),end,middle],
+        j%3===0?'url(#stain)':'url(#chalk)','none',0,'opacity=".75"');
+      d.line([startPoint,middle,end],pick(rng,['#272632','#a59a9d']),.53,'opacity=".43"');
     }
     if (rng()>.52) {
       const knot = map(left+piece*.6,z+range(rng,h*.15,h*.91));
@@ -103,9 +110,20 @@ export function beam(d, rng, a, b, w, { fill = '#373740', nail = true } = {}) {
   const dy = (b[1]-a[1])/length;
   const side = (p,f) => offset(p,-dy*f,dx*f);
   const normal = dy < 0 ? 1 : -1;
-  d.poly([side(a,-w/2),side(b,-w/2),side(b,w/2),side(a,w/2)],fill,ink,1.25);
-  d.line([side(a,normal*(w/2-1.3)),side(b,normal*(w/2-1.3))],'#a79ba0',Math.min(1.05,w*.15),'opacity=".63"');
-  d.line([side(a,-normal*(w/2-1.1)),side(b,-normal*(w/2-1.1))],'#171921',.92,'opacity=".76"');
+  const fiber=random(Math.round(a[0]*137+b[1]*323));
+  const cross=(t,f)=>side(lerp(a,b,t),f*w*.5);
+  const edgeCount=Math.max(2,Math.ceil(length/15));
+  const edge=(sign)=>Array.from({length:edgeCount+1},(_,i)=>
+    cross(i/edgeCount,sign*(i===0||i===edgeCount?1:range(fiber,.76,1.14))));
+  const contour=[...edge(-1),...edge(1).reverse()];
+  d.poly(contour,fill,ink,1.09);
+  d.poly(contour,'url(#wood-wash)','none',0,'opacity=".85"');
+  for(let i=0;i<edgeCount;i++){
+    const t=(i+range(fiber,.04,.45))/edgeCount, end=(i+range(fiber,.6,.98))/edgeCount;
+    d.line([cross(t,normal*.65),cross((t+end)*.5,normal*range(fiber,.61,.90)),cross(end,normal*.70)],
+      '#b9aaab',Math.min(range(fiber,.56,1.48),w*.19),'opacity=".63"');
+    d.line([cross(t,-normal*.69),cross(end,-normal*range(fiber,.53,.80))],'#1b1a25',.72,'opacity=".62"');
+  }
   for(let i=0;i<Math.floor(length/13);i++){
     const t=range(rng,.02,.94);
     const edge=range(rng,-w*.31,w*.31);
@@ -139,15 +157,21 @@ export function roofField(d, rng, map, w, h, { shade = false, pitch = 22, tile =
       const corners=[[l,top],[r,top],[r,bottom+nick],[r-3,bottom+.48+curl],[chip+2,bottom+.24],[chip,bottom+range(rng,1.2,3.1)],[chip-2,bottom+.28],[l+range(rng,1.4,3.5),bottom+.50],[l,bottom+2.7]];
       const fill=shade?pick(rng,['#333642','#3d404d','#464958','#4d4d5a','#41444f']):pick(rng,slateColors);
       const exposedEdge = corners.slice(2);
-      d.plane(slate,corners,fill,'#20232c',1.05);
+      d.plane(slate,corners,fill,'#262832',.93);
+      d.plane(slate,corners,'url(#slate-wash)','none',0);
       d.plane(slate,exposedEdge.map(([u,v])=>[u,v+.63]).concat([
         [l+.75,bottom+6.55],[chip-2,bottom+5.60],[chip+5,bottom+3.45],[r-.6,bottom+nick+1.80],
-      ]),'#a6a4af','none',0,'opacity=".30"');
+      ]),'url(#stone-chamfer)','none',0,'opacity=".85"');
       d.plane(slate,[[l+.7,bottom+6],[chip,bottom+4],[r-.5,bottom+4+curl],[r-1,bottom+7.6],[chip+2,bottom+7.9],[l+1.4,bottom+9.3]],
-        '#242734','none',0,'opacity=".23"');
-      d.line(exposedEdge.map(([u,v])=>slate(u,v+.68)),'#c1bbc3',.73,'opacity=".55"');
+        'url(#stain)','none',0,'opacity=".75"');
 
       const wear=random(Math.round(bottom*127+l*461+w*659));
+      for(let edge=0;edge<exposedEdge.length-1;edge++){
+        if(wear()>.73)continue;
+        const [u,v]=lerp(exposedEdge[edge],exposedEdge[edge+1],range(wear,.0,.25));
+        const [x,z]=lerp(exposedEdge[edge],exposedEdge[edge+1],range(wear,.57,.99));
+        d.line([slate(u,v+.61),slate(x,z+.69)],'#c6bfc7',range(wear,.61,1.16),'opacity=".56"');
+      }
       const u=l+range(wear,span*.20,span*.77);
       if(wear()<.78) {
         const crack=range(wear,4,step*.66);
@@ -188,7 +212,6 @@ export function box(d, x, y, z, w, depth, h, top, face, shade, border = ink) {
 
 export function ground(d, rng) {
   const x = -56, y = -93, z = -18, w = 765, depth = 428, h = 22;
-  d.ellipse([690,759],516,79,'#1b1b24','none',0,'class="studio-shadow" filter="url(#shadow)" opacity=".38" transform="rotate(-5 690 759)"');
   d.world([[x,y,z],[x+w,y,z],[x+w,y+depth,z],[x,y+depth,z]],'#494852',ink,2);
   for(let cursor=y;cursor<y+depth;){
     const len=Math.min(y+depth-cursor,range(rng,22,36));

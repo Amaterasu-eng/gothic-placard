@@ -72,7 +72,8 @@ export class Drawing {
 
   svg({ background = false } = {}) {
     const backdrop = background ? `<path d="M0 0H${width}V${height}H0Z" fill="url(#studio)"/>
-      <path d="M0 0H${width}V${height}H0Z" filter="url(#paper)" opacity=".16"/>` : '';
+      <path d="M0 0H${width}V${height}H0Z" filter="url(#paper)" opacity=".16"/>
+      <ellipse cx="690" cy="759" rx="516" ry="79" fill="#1b1b24" filter="url(#shadow)" opacity=".38" transform="rotate(-5 690 759)"/>` : '';
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="name description">
 <title id="name">The night apothecary</title>
 <desc id="description">An isometric Gothic shop with two slate gables, blue lancet windows, pale ivy, illuminated lanterns, market stalls, and a cobblestone plinth.</desc>
@@ -83,6 +84,15 @@ export class Drawing {
   <linearGradient id="awning-shade" x2=".1" y2="1"><stop stop-color="#251f2e" stop-opacity=".36"/><stop offset=".65" stop-color="#a69ead" stop-opacity="0"/><stop offset="1" stop-color="#29232d" stop-opacity=".17"/></linearGradient>
   <linearGradient id="under-eave" x2=".17" y2="1"><stop stop-color="#11131b" stop-opacity=".87"/><stop offset=".21" stop-color="#151822" stop-opacity=".59"/><stop offset=".61" stop-color="#171a27" stop-opacity=".14"/><stop offset="1" stop-color="#151720" stop-opacity="0"/></linearGradient>
   <linearGradient id="roof-light" x2=".76" y2="1"><stop stop-color="#bbbcca" stop-opacity=".22"/><stop offset=".39" stop-color="#6e7281" stop-opacity=".08"/><stop offset=".65" stop-color="#1b2030" stop-opacity=".07"/><stop offset="1" stop-color="#111624" stop-opacity=".30"/></linearGradient>
+  <radialGradient id="stone-wash" cx=".28" cy=".18" r=".92"><stop stop-color="#e4d6ca" stop-opacity=".34"/><stop offset=".48" stop-color="#aca8b1" stop-opacity=".06"/><stop offset="1" stop-color="#292e3c" stop-opacity=".28"/></radialGradient>
+  <radialGradient id="chalk"><stop stop-color="#c1bac0" stop-opacity=".37"/><stop offset=".56" stop-color="#c0b9bd" stop-opacity=".18"/><stop offset="1" stop-color="#c1bac0" stop-opacity="0"/></radialGradient>
+  <radialGradient id="stain"><stop stop-color="#36313d" stop-opacity=".40"/><stop offset="1" stop-color="#31333f" stop-opacity="0"/></radialGradient>
+  <linearGradient id="stone-chamfer" x2=".36" y2="1"><stop stop-color="#dfd5d4" stop-opacity=".26"/><stop offset="1" stop-color="#d1cdd1" stop-opacity="0"/></linearGradient>
+  <radialGradient id="slate-wash" cx=".62" cy=".76" r=".71"><stop stop-color="#b6bbc3" stop-opacity=".28"/><stop offset=".57" stop-color="#7b7f91" stop-opacity=".08"/><stop offset="1" stop-color="#1f2431" stop-opacity=".19"/></radialGradient>
+  <linearGradient id="wood-wash" x1="0" y1=".3" x2="1" y2=".38"><stop stop-color="#292634" stop-opacity=".37"/><stop offset=".24" stop-color="#aba0a9" stop-opacity=".13"/><stop offset=".62" stop-color="#96909b" stop-opacity=".08"/><stop offset="1" stop-color="#1d202d" stop-opacity=".25"/></linearGradient>
+  <linearGradient id="gable-wash" x1=".1" y1="0" x2=".82" y2="1"><stop stop-color="#cbc3c4" stop-opacity=".13"/><stop offset=".60" stop-color="#89849a" stop-opacity=".04"/><stop offset="1" stop-color="#242531" stop-opacity=".28"/></linearGradient>
+  <radialGradient id="leaf-wash" cx=".27" cy=".17" r=".87"><stop stop-color="#eee8d9" stop-opacity=".33"/><stop offset=".52" stop-color="#d3cfcb" stop-opacity=".06"/><stop offset="1" stop-color="#343441" stop-opacity=".38"/></radialGradient>
+  <radialGradient id="leaf-shadow"><stop stop-color="#25242e" stop-opacity=".52"/><stop offset=".7" stop-color="#272631" stop-opacity=".22"/><stop offset="1" stop-color="#272631" stop-opacity="0"/></radialGradient>
   <linearGradient id="well-shadow" x2=".07" y2="1"><stop stop-color="#171720" stop-opacity=".88"/><stop offset="1" stop-color="#201e29" stop-opacity=".14"/></linearGradient>
   <linearGradient id="entry-reveal" x2=".66" y2=".9"><stop stop-color="#14141b"/><stop offset=".47" stop-color="#28252d"/><stop offset="1" stop-color="#53464b"/></linearGradient>
   <linearGradient id="side-depth" x2="1" y2=".48"><stop stop-color="#252636" stop-opacity="0"/><stop offset=".52" stop-color="#1c1e2c" stop-opacity=".09"/><stop offset="1" stop-color="#111520" stop-opacity=".35"/></linearGradient>
@@ -92,9 +102,20 @@ export class Drawing {
   <radialGradient id="lamp-glass" cx=".50" cy=".61" r=".73"><stop stop-color="#fffdf3"/><stop offset=".40" stop-color="#fff2d5"/><stop offset=".71" stop-color="#eac88a"/><stop offset="1" stop-color="#8f644e"/></radialGradient>
   <filter id="shadow" x="-.3" y="-.7" width="1.6" height="2.4"><feGaussianBlur stdDeviation="10"/></filter>
   <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".67" numOctaves="3" seed="91"/><feColorMatrix type="saturate" values="0"/></filter>
+  <filter id="paint-finish" filterUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".084 .125" numOctaves="3" seed="231" result="edge-noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="edge-noise" scale="2.75" xChannelSelector="R" yChannelSelector="G"/>
+    <feGaussianBlur stdDeviation=".22" result="painted"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".35 .48" numOctaves="3" seed="186" result="pigment"/>
+    <feColorMatrix in="pigment" type="matrix" values="0 0 0 0 .12  0 0 0 0 .11  0 0 0 0 .16  .28 0 0 0 -.12" result="dark-grain"/>
+    <feComposite in="dark-grain" in2="painted" operator="atop" result="granulated"/>
+    <feColorMatrix in="pigment" type="matrix" values="0 0 0 0 .86  0 0 0 0 .83  0 0 0 0 .81  -.22 0 0 0 .127" result="light-grain"/>
+    <feComposite in="light-grain" in2="granulated" operator="atop"/>
+    <!-- Preserve fully opaque interiors after the byte-rounded pigment composites. -->
+    <feComponentTransfer><feFuncA type="linear" slope="1.005"/></feComponentTransfer>
+  </filter>
 </defs>
-${background ? '' : '<style>.studio-shadow{display:none}</style>'}
-${backdrop}<g stroke-linejoin="round" stroke-linecap="round">${this.parts.join('\n')}</g>
+${backdrop}<g stroke-linejoin="round" stroke-linecap="round" filter="url(#paint-finish)">${this.parts.join('\n')}</g>
 </svg>\n`;
   }
 }
