@@ -211,7 +211,7 @@ export function box(d, x, y, z, w, depth, h, top, face, shade, border = ink) {
 }
 
 export function ground(d, rng) {
-  const x = -56, y = -93, z = -18, w = 765, depth = 428, h = 22;
+  const x = -56, y = -93, z = -18, w = 765, depth = 378, h = 22;
   d.world([[x,y,z],[x+w,y,z],[x+w,y+depth,z],[x,y+depth,z]],'#494852',ink,2);
   for(let cursor=y;cursor<y+depth;){
     const len=Math.min(y+depth-cursor,range(rng,22,36));

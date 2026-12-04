@@ -8,8 +8,11 @@ export function rosette(d, map, x, z, radius, fill = '#222633', accent = '#8c899
     const r=radius*(.79+.2*Math.cos(angle*4));
     shape.push(map(x+Math.cos(angle)*r,z+Math.sin(angle)*r));
   }
-  d.poly(shape,fill,ink,1.3);
-  d.line([...shape,shape[0]],accent,.8,'opacity=".83"');
+  d.poly(shape,fill,'#211f29',2.45);
+  d.line([...shape,shape[0]],accent,1.35,'opacity=".92"');
+  for (const index of [1,17,33,49]) {
+    d.line(shape.slice(index,index+5),'#d0c4ca',.66,'opacity=".72"');
+  }
   d.ellipse(map(x,z),1.5,1.5,accent,ink,.55);
 }
 
@@ -60,7 +63,8 @@ export function lancet(d, rng, map, x, z, w, h, glass = 'blue', { twin = true } 
       d.line([map(lo,z+h*level-1),map(hi,z+h*level-1)],'#97bcd7',.51);
     }
     for(const u of [lo+(hi-lo)*.21,lo+(hi-lo)*.74]){
-      d.line([map(u,floor+5),map(u,z+h*.52)],'#c0e0ec',.69,'opacity=".82"');
+      d.line([map(u,floor+1),map(u,z+h*.53)],'#253848',1.2,'opacity=".93"');
+      d.line([map(u+.9,floor+5),map(u+.9,z+h*.51)],'#c0e0ec',.57,'opacity=".83"');
     }
   }
   if(!recess){
@@ -79,24 +83,34 @@ function trim(d,rng,map,a,b,w,opts) {
 
 function gable(d,rng,map,w,base,rise,major) {
   const apex=[w/2,base+rise];
-  const outline=path([[0,base],[w,base],apex].map(([u,v])=>map(u,v)))+' Z';
+  const sillLine=major?base:base-64;
+  const outline=path([[0,sillLine],[w,sillLine],[w,base],apex,[0,base]].map(([u,v])=>map(u,v)))+' Z';
   d.masked(major?'high-gable':'low-gable',outline,()=>{
-    boards(d,rng,map,0,base,w,rise,{stride:15,shaded:major});
+    boards(d,rng,map,0,sillLine,w,base+rise-sillLine,{stride:12,shaded:major});
     trim(d,rng,map,[0,base+10],[w/2,base+rise-8],10);
     trim(d,rng,map,[w,base+10],[w/2,base+rise-8],10);
-    trim(d,rng,map,[w/2,base],[w/2,base+rise],11);
-    trim(d,rng,map,[w*.22,base+1],[w*.22,base+rise*.46],9);
-    trim(d,rng,map,[w*.78,base+1],[w*.78,base+rise*.46],9);
-    trim(d,rng,map,[w*.15,base+4],[w*.29,base+rise*.5],7);
-    trim(d,rng,map,[w*.85,base+4],[w*.71,base+rise*.5],7);
-    trim(d,rng,map,[0,base+rise*.68],[w,base+rise*.68],8);
-    d.rect(map,0,base,w,rise,'url(#gable-wash)','none',0);
+    trim(d,rng,map,[w/2,sillLine],[w/2,base+rise],10);
+    for (const sign of [-1,1]) {
+      const u=(distance)=>w*.5+sign*distance*w;
+      trim(d,rng,map,[u(.33),sillLine],[u(.33),base+rise*.35],9);
+      trim(d,rng,map,[u(.43),sillLine+3],[u(.16),base+rise*.45],7.2);
+      trim(d,rng,map,[u(.22),sillLine],[u(.34),base+rise*.27],6.3);
+      trim(d,rng,map,[u(.082),base+rise*.77],[u(.148),base+rise*.65],4.6,{fill:'#77717a'});
+    }
+    trim(d,rng,map,[0,base+rise*.64],[w,base+rise*.64],8);
+    d.rect(map,0,sillLine,w,base+rise-sillLine,'url(#gable-wash)','none',0);
   });
-  const window=major?[w*.405,base+28,w*.19,rise*.49]:[w*.39,base+22,w*.22,rise*.56];
+  const window=major
+    ? [w*.415,base+93,w*.17,rise*.355]
+    : [w*.382,sillLine+29,w*.236,(base+rise-sillLine)*.47];
   lancet(d,rng,map,...window);
-  trim(d,rng,map,[0,base+3],[w,base+3],14);
-  trim(d,rng,map,[w*.12,base+rise*.29],[w*.33,base+rise*.29],7);
-  trim(d,rng,map,[w*.67,base+rise*.29],[w*.88,base+rise*.29],7);
+  trim(d,rng,map,[0,sillLine+3],[w,sillLine+3],14);
+  if(major){
+    trim(d,rng,map,[w*.11,base+rise*.224],[w*.89,base+rise*.224],10);
+    for (const [a,b] of [[.135,.22],[.30,.225],[.365,.443],[.865,.78],[.70,.775],[.635,.557]]){
+      trim(d,rng,map,[w*a,base+rise*.208],[w*b,base+5],5.9,{fill:'#58535d'});
+    }
+  }
 }
 
 function halfTimber(d,rng,map,x,z,w,h,panels,levels,{shade=false}={}){
@@ -158,13 +172,14 @@ function roof(d,rng,b,{major,drawGable}) {
   const riseTo=(u,v,sign)=> {
     const t=v/(high-eave);
     const along=u/back;
-    const lip=15*(1-t)**3;
+    const lip=(major?18:22)*(1-t)**3;
     const fall=along*(major?87:62)*(.35+.65*t)-Math.sin(along*Math.PI)*4*t;
-    return point([ridge+sign*(w*.5*(1-t)+lip),y-17+u,eave+v-fall]);
+    const liftedEave=major?along*15*(1-t):0;
+    return point([ridge+sign*(w*.5*(1-t)+lip),y-17+u,eave+v-fall+liftedEave]);
   };
-  roofField(d,rng,(u,v)=>riseTo(u,v,-1),back,high-eave,{pitch:22,tile:29,shade:true});
+  roofField(d,rng,(u,v)=>riseTo(u,v,-1),back,high-eave,{pitch:23,tile:29,shade:true});
   drawGable();
-  roofField(d,rng,(u,v)=>riseTo(u,v,1),back,high-eave,{pitch:major?19:18,tile:major?25:24});
+  roofField(d,rng,(u,v)=>riseTo(u,v,1),back,high-eave,{pitch:major?23:21,tile:major?27:26});
   for(let u=0;u<back;u+=21){
     const a=riseTo(u,0,1), b=riseTo(Math.min(back,u+21),0,1);
     beam(d,rng,offset(a,0,1.5),offset(b,0,1.5),9,{fill:'#333642'});
@@ -186,7 +201,20 @@ function roof(d,rng,b,{major,drawGable}) {
       d.line([offset(a,sign*4,2),offset(b,sign*4,2)],'#a4a0aa',.76,'opacity=".8"');
     }
   }
-  finial(d,riseTo(0,high-eave,1),major?1.16:.92);
+  finial(d,riseTo(0,high-eave,1),major?1.62:1.41);
+  return riseTo(back*.76,(high-eave)*.244,1);
+}
+
+function roofPinnacle(d,p) {
+  const at=(x,y)=>offset(p,x,y);
+  d.poly([at(-9,2),at(10,4),at(10,-36),at(-8,-43)],'#484a55',ink,1.4);
+  d.poly([at(2,1),at(10,4),at(10,-36),at(1,-39)],'#30333d',ink,.85);
+  d.poly([at(-11,0),at(12,2),at(12,8),at(-11,6)],'#777481',ink,1.2);
+  d.poly([at(-11,-37),at(-1,-82),at(12,-36),at(1,-32)],'#595a67',ink,1.4);
+  d.line([at(-9,-37),at(-1,-80),at(2,-35)],'#a9a2ad',.93);
+  d.line([at(-5,-4),at(-5,-22),at(-2,-30),at(0,-21),at(0,-5)],'#a8a0aa',.85);
+  d.line([at(3,-40),at(6,-54),at(8,-43)],'#31333e',1);
+  finial(d,at(-1,-83),.54);
 }
 
 export function building(d,rng,b,{major=false}={}){
@@ -198,13 +226,24 @@ export function building(d,rng,b,{major=false}={}){
   if(major){
     masonry(d,rng,s,0,foundation,depth,wall-foundation,{shade:true,course:20,block:27});
     masonry(d,rng,f,0,foundation,w,wall-foundation,{course:19,block:33});
-    for(let i=0;i<3;i++){
-      const left=22+i*depth*.295;
-      lancet(d,rng,s,left+5,178,depth*.177,133,'blue');
-      lancet(d,rng,s,left+1,28,depth*.22,99,'dark',{twin:false});
+    for(let i=0;i<2;i++){
+      const left=38+i*depth*.365;
+      lancet(d,rng,s,left+7,236,depth*.212,121,'blue');
+      lancet(d,rng,s,left-4,69,depth*.278,104,'dark',{twin:false});
     }
-    for(const line of [23,145,163,wall-15])
-      trim(d,rng,s,[0,line],[depth,line],line===145?14:8,{fill:'#575866'});
+    for (const u of [17,58,99,140,165]) {
+      lancet(d,rng,s,u,27,17,36,'dark',{twin:false});
+    }
+    for(const line of [28,64,185,215,wall-15])
+      trim(d,rng,s,[0,line],[depth,line],line===185?14:8,{fill:'#575866'});
+    for (const u of [26,107,183]) {
+      const pilaster=side(x+w+7,y+u);
+      masonry(d,rng,pilaster,-4,36,12,320,{shade:true,course:15,block:15});
+      for (const z of [65,175,218,347]) {
+        d.rect(pilaster,-8,z,19,7,'#6d6c77',ink,1);
+        d.line([pilaster(-7,z+5),pilaster(10,z+5)],'#a49da7',.8);
+      }
+    }
     d.rect(s,0,4,depth,wall-4,'url(#side-depth)','none',0);
     halfTimber(d,rng,f,0,wall-75,w,75,5,1);
     d.rect(s,0,wall-101,depth,101,'url(#under-eave)','none',0);
@@ -213,18 +252,32 @@ export function building(d,rng,b,{major=false}={}){
   }else{
     halfTimber(d,rng,s,0,foundation,depth,wall-foundation,4,2,{shade:true});
     halfTimber(d,rng,f,0,foundation,w,wall-foundation,4,2);
-    for(const u of [14,109,245])lancet(d,rng,f,u,51,39,106,'amber');
+    for(const u of [12,w*.37,w-41])lancet(d,rng,f,u,59,33,110,'amber');
     for(const u of [16,78])lancet(d,rng,s,u,49,43,99,'amber');
     trim(d,rng,f,[2,34],[w-1,34],11);
     trim(d,rng,s,[0,34],[depth,34],11);
     trim(d,rng,f,[3,211],[w-2,211],13);
+    for (const z of [257,310]) {
+      trim(d,rng,s,[0,z],[depth,z],8.3,{fill:'#48434e'});
+    }
+    for (let bay=0;bay<4;bay++){
+      const start=depth*bay/4+3;
+      const end=depth*(bay+1)/4-3;
+      const mid=(start+end)/2;
+      trim(d,rng,s,[start,261],[mid,305],4.7,{fill:'#6a626a'});
+      trim(d,rng,s,[end,261],[mid,305],4.2,{fill:'#534e59'});
+    }
     d.rect(s,0,foundation,depth,wall-foundation,'url(#side-depth)','none',0);
     d.rect(s,0,wall-79,depth,79,'url(#under-eave)','none',0);
   }
   d.rect(f,0,wall-64,w,67,'url(#under-eave)','none',0);
-  roof(d,rng,b,{major,drawGable:()=>gable(d,rng,f,w,wall,rise,major)});
-  if(major)chimney(d,rng,x+w*.77,y+depth*.77,wall+101,47,37,106,2);
-  else chimney(d,rng,x+w*.68,y+depth*.77,wall+80,48,41,108,3);
+  const accessory=roof(d,rng,b,{major,drawGable:()=>gable(d,rng,f,w,wall,rise,major)});
+  if(major){
+    chimney(d,rng,x+w*.68,y+depth*.70,wall+116,47,37,153,2);
+    roofPinnacle(d,accessory);
+  }else{
+    chimney(d,rng,x+w*.68,y+depth*.77,wall+62,48,41,164,3);
+  }
 }
 
 export function buttress(d,rng,x,y,top,{inset=false}={}){
@@ -287,19 +340,25 @@ function entryMoulding(d,rng,map,x,z,w,h){
     return map(x+(mirror?w-u:u),z+v);
   };
   for(const mirror of [false,true]){
-    for(let j=1;j<=9;j++){
+    for(let j=0;j<10;j++){
       const t=j/10;
       for(const [from,to] of [[1,2],[3,4],[5,6]]){
         const a=arc(bands[from],t,mirror), b=arc(bands[to],t,mirror);
+        const c=arc(bands[to],Math.min(1,t+.093),mirror);
+        const e=arc(bands[from],Math.min(1,t+.095),mirror);
+        const fill=pick(rng,['#292533','#d0bcc0','#bdb3b5','#594e59']);
+        d.poly([a,b,c,e],fill,'none',0,'opacity=".18"');
         d.line([a,b],'#30303b',.72);
         d.line([offset(a,.55,1.2),offset(b,.55,1.2)],'#c0b3b8',.52,'opacity=".65"');
       }
     }
   }
-  for(const center of [x+13,x+w-13]){
+  for(const center of [x+13,x+27,x+w-27,x+w-13]){
     trim(d,rng,map,[center,z+5],[center,z+h*.493],5.4,{fill:'#9b9293',nail:false});
-    d.rect(map,center-5,z+5,10,5,'#8f878c',ink,.75);
-    d.rect(map,center-5,z+h*.489,10,6,'#8f878c',ink,.75);
+    for (const [level,breadth] of [[z+3,12],[z+9,9],[z+h*.477,9],[z+h*.493,12]]) {
+      d.rect(map,center-breadth/2,level,breadth,4.7,'#8f878c',ink,.75);
+      d.line([map(center-breadth/2+1,level+3.1),map(center+breadth/2-1,level+3.1)],'#c4b5b3',.57);
+    }
   }
 }
 
@@ -310,7 +369,7 @@ export function portal(d,rng,x,y,w,h,contents){
   const recessY=y+24;
   const back=front(recessY,x);
   const floor=57;
-  const roofTop=h+35;
+  const roofTop=h+46;
   const roofLeft=map(-17,floor+h*.56);
   const roofRight=map(w+17,floor+h*.56);
   const crest=map(w*.5,floor+roofTop);
@@ -320,7 +379,8 @@ export function portal(d,rng,x,y,w,h,contents){
     d.line([offset(edge,0,2),offset(crest,0,3)],'#b3a9b0',1.1);
   }
   finial(d,crest,.58);
-  rosette(d,map,w*.5,floor+h+1,19,'#353441','#a29ca7');
+  rosette(d,map,w*.5,floor+h+11,20,'#353441','#a29ca7');
+  d.shape(openArch(map,w*.5-22,floor+h-9,44,48,.43),'none','#9b909b',1.8);
   entryMoulding(d,rng,map,0,floor,w,h);
   const opening=[33,floor+7,w-66,h-64,.52];
   const center=openArch(map,...opening);

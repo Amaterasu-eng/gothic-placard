@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
 
-const output = process.argv[2] ?? 'assets';
+const output = process.argv[2] ?? 'assets/svg-v5';
 const images = [
   { source: 'night-apothecary.svg', filename: 'night-apothecary.png', width: 4096 },
   { source: 'studio.svg', filename: 'preview.png', width: 1344 },

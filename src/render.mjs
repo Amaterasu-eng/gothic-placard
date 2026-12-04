@@ -1,107 +1,125 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Drawing, front, offset, point, random, range, side } from './drawing.mjs';
-import { beam, ground, box, roofField } from './materials.mjs';
+import { beam, boards, ground, box, masonry, roofField } from './materials.mjs';
 import { building, buttress, portal } from './architecture.mjs';
 import { awning, barrel, crate, ivy, lantern, market, sack, tuft } from './details.mjs';
 
-const target = process.argv[2] ?? 'assets';
+const target = process.argv[2] ?? 'assets/svg-v5';
 const d = new Drawing();
 const rng = random(810384);
-const left = {x:0, y:0, w:294, depth:229, wall:328, rise:209};
-const right = {x:319, y:61, w:331, depth:252, wall:387, rise:293};
-const P = (coords) => coords.map(point);
+const left = {x:-31, y:0, w:246, depth:193, wall:369, rise:207};
+const right = {x:367, y:61, w:296, depth:192, wall:404, rise:300};
+const leftEnd = left.x + left.w;
+const support = (a,b,w,fill)=>beam(d,rng,point(a),point(b),w,{fill});
+const vine = (coordinates,style)=>ivy(d,coordinates.map(point),style);
 
 ground(d,rng);
 for(const [x,y,rx,ry,angle] of [
-  [134,6,171,29,6],[457,50,175,32,6],[652,169,94,23,-25],
-  [491,-43,128,26,6],[26,-35,31,13,6],[81,-44,27,12,6],
-  [327,-21,48,17,6],[617,-8,40,17,6],[671,74,19,10,-16],
+  [97,4,125,23,7],[488,52,157,24,7],[672,166,88,17,-20],
+  [534,-43,110,23,7],[-2,-30,29,12,7],[55,-36,25,11,7],
+  [353,-17,40,15,7],[663,-4,34,14,7],[690,62,18,8,-14],
 ]){
   const p=point([x,y,4]);
   d.ellipse(p,rx,ry,'url(#contact)','none',0,`transform="rotate(${angle} ${p.join(' ')})"`);
 }
 
-roofField(d,rng,(u,v)=>point([247+v*.31,29+u,306+v]),267,178,{shade:true,tile:25,pitch:19});
-building(d,rng,right,{major:true});
-ivy(d,P([[565,59,441],[594,58,420],[607,58,383],[623,58,342],[630,58,296]]),{density:12,scale:.93});
-ivy(d,P([[608,60,416],[592,58,397],[560,58,388],[539,58,375]]),{density:13,scale:.83});
-ivy(d,P([[651,133,331],[650,117,302],[653,99,262],[653,94,222],[653,101,176]]),{density:12,scale:.85});
-buttress(d,rng,605,55,441);
-building(d,rng,left);
-buttress(d,rng,371,39,448,{inset:true});
-
-const stall = front(0);
-const stallLip = front(-61);
-const stallLamp=stallLip(192,190);
-d.rect(stall,4,126,262,103,'url(#under-eave)','none',0);
-d.ellipse(offset(stallLamp,-1,47),93,93,'url(#lamp-spill)');
-
-const support = (a,b,w,fill)=>beam(d,rng,point(a),point(b),w,{fill});
-for(const x of [17,265]){
-  support([x,-58,205],[x,1,131],7.2,'#514c57');
-  support([x,-58,205],[x,1,200],6.1,'#474651');
+const connector=front(61,205);
+masonry(d,rng,connector,0,4,164,92,{shade:true,course:17,block:27});
+boards(d,rng,connector,0,96,164,299,{shaded:true,stride:16});
+for(const z of [98,180,254,338,390]){
+  beam(d,rng,connector(0,z),connector(164,z-4),9.2,{fill:'#3c3b45'});
 }
-for(const v of [10,70,115,173,222,279])
-  support([v,-4,310],[v,-4,325],6.4,'#615a62');
-for(const offset of [2,273])box(d,offset,-6,4,22,22,19,'#9b9097','#7f7881','#555766');
-market(d,rng,61,-12,7,160);
-market(d,rng,306,33,8,58,{small:true});
+for(const [a,b] of [[19,71],[81,126],[140,156]]){
+  beam(d,rng,connector(a,181),connector(b,254),7,{fill:'#3c3b45'});
+  beam(d,rng,connector(b,255),connector(a,337),7,{fill:'#3c3b45'});
+}
+roofField(d,rng,(u,v)=>point([207+v*.49,43+u,363+v]),177,142,{shade:true,tile:26,pitch:22});
 
-awning(d,rng,(u,v)=>stall(u+2,v+262),(u,v)=>stallLip(u+2,v+262),266,{depth:61,drop:62,panels:8});
-const nook = side(296);
-support([331,32,144],[294,32,96],5.3,'#47434e');
-awning(d,rng,(u,v)=>nook(u+17,v+188),(u,v)=>side(330)(u+17,v+188),89,{depth:39,drop:43,panels:4});
+building(d,rng,right,{major:true});
+vine([[588,58,458],[608,57,448],[630,62,405],[643,61,364],[645,61,340]],{density:12,scale:1.04});
+vine([[616,59,453],[598,57,439],[572,59,429],[569,58,406]],{density:14,scale:.9});
+buttress(d,rng,635,68,533);
+building(d,rng,left);
+buttress(d,rng,371,39,459,{inset:true});
+
+const canopyX = left.x+4;
+const canopyW = left.w+22;
+const canopyBack = (u,v)=>point([canopyX+u,3+u*.049,274+u*.096+v]);
+const canopyLip = (u,v)=>point([canopyX+u,-55+u*.091,274+u*.071+v]);
+const stall = front(0);
+const stallLamp=point([174,-39,188]);
+d.rect(stall,left.x+4,127,left.w-8,103,'url(#under-eave)','none',0);
+d.ellipse(offset(stallLamp,-1,48),89,90,'url(#lamp-spill)');
+
+for(const u of [9,canopyW-13]){
+  const x = canopyX+u;
+  const y = -55+u*.091;
+  const top = 215+u*.071;
+  support([x,y,top],[x,1,132],7.2,'#514c57');
+  support([x,y,top],[x,10,top+3],6.1,'#474651');
+}
+for(const u of [left.x+8,19,64,111,159,leftEnd-10]){
+  support([u,-4,313],[u,-4,331],7,'#615a62');
+}
+for(const x of [left.x+3,leftEnd-11])box(d,x,-6,4,22,22,20,'#9b9097','#7f7881','#555766');
+market(d,rng,37,-12,7,163);
+market(d,rng,285,38,7,68,{small:true});
+
+awning(d,rng,canopyBack,canopyLip,canopyW,{depth:61,drop:58,panels:8});
+const nook = side(leftEnd+7);
+const nookLip = side(leftEnd+53);
+support([leftEnd+53,47,181],[leftEnd,47,108],5.3,'#47434e');
+awning(d,rng,(u,v)=>nook(u+46,v+232),(u,v)=>nookLip(u+46,v+232),80,{depth:43,drop:48,panels:4});
 lantern(d,stallLamp,{scale:.89,hang:11});
 
-const entranceX=389, entranceY=35, entranceW=208;
-portal(d,rng,entranceX,entranceY,entranceW,289,(map,w,floor,recessY)=>{
-  const innerLamp=map(w*.38,floor+143);
-  d.ellipse(offset(innerLamp,-3,33),63,79,'url(#lamp-spill)');
-  market(d,rng,entranceX+w*.201,recessY+2,floor+9,57,{small:true});
-  market(d,rng,entranceX+w*.61,recessY-2,floor+8,66,{small:true});
-  awning(d,rng,front(recessY+5,entranceX+120,floor+139),front(recessY-21,entranceX+120,floor+139),64,{depth:26,drop:39,panels:4});
-  lantern(d,innerLamp,{scale:.63,hang:9});
+const entranceX=424, entranceY=35, entranceW=196;
+portal(d,rng,entranceX,entranceY,entranceW,321,(map,w,floor,recessY)=>{
+  const innerLamp=map(w*.36,floor+146);
+  d.ellipse(offset(innerLamp,-3,34),60,80,'url(#lamp-spill)');
+  market(d,rng,entranceX+w*.19,recessY+2,floor+9,52,{small:true});
+  market(d,rng,entranceX+w*.54,recessY-4,floor+8,66,{small:true});
+  awning(d,rng,front(recessY+5,entranceX+102,floor+171),front(recessY-21,entranceX+102,floor+171),59,{depth:26,drop:46,panels:4});
+  lantern(d,innerLamp,{scale:.65,hang:9});
 });
 
-const leftEntryLamp=point([368,25,231]);
-const rightEntryLamp=point([615,29,243]);
-d.ellipse(offset(leftEntryLamp,21,37),68,87,'url(#lamp-spill)');
-d.ellipse(offset(rightEntryLamp,-10,42),73,98,'url(#lamp-spill)');
-d.ellipse(point([495,22,47]),93,28,'url(#lamp-spill)','none',0,'opacity=".50"');
-lantern(d,leftEntryLamp,{scale:.93,bracket:16});
-lantern(d,rightEntryLamp,{scale:.98,bracket:-11});
+const leftEntryLamp=point([405,30,260]);
+const rightEntryLamp=point([630,36,266]);
+d.ellipse(offset(leftEntryLamp,17,40),63,86,'url(#lamp-spill)');
+d.ellipse(offset(rightEntryLamp,-9,45),69,97,'url(#lamp-spill)');
+d.ellipse(point([524,25,47]),91,24,'url(#lamp-spill)','none',0,'opacity=".50"');
+lantern(d,leftEntryLamp,{scale:.94,bracket:13});
+lantern(d,rightEntryLamp,{scale:.97,bracket:-11});
 
-barrel(d,rng,19,-39,5,55,77);
-crate(d,rng,51,-51,4,44,37,8,{open:true,produce:true});
-crate(d,rng,55,-55,4,43,38,34,{open:true,produce:true});
-barrel(d,rng,338,-2,5,44,62,{produce:true});
-crate(d,rng,306,-30,4,46,37,48);
-barrel(d,rng,612,-10,5,55,78,{produce:true});
-crate(d,rng,568,-41,4,39,34,32,{open:true});
-crate(d,rng,575,-27,34,23,20,6,{open:true});
-sack(d,rng,point([671,86,5]),.74);
-sack(d,rng,point([680,74,5]),.62);
-box(d,110,-9,325,76,15,12,'#8a8084','#716973','#45434f');
+barrel(d,rng,1,-29,5,55,77);
+crate(d,rng,40,-41,4,46,37,35,{open:true,produce:true});
+barrel(d,rng,353,-1,5,44,62,{produce:true});
+crate(d,rng,322,-30,4,47,37,49);
+barrel(d,rng,651,-8,5,54,78,{produce:true});
+crate(d,rng,594,-44,4,43,34,32,{open:true});
+crate(d,rng,603,-31,34,22,20,6,{open:true});
+sack(d,rng,point([687,60,5]),.74);
+sack(d,rng,point([690,62,5]),.62);
+box(d,60,-9,327,76,15,12,'#8a8084','#716973','#45434f');
 
-ivy(d,P([[107,-2,351],[78,-3,336],[39,-5,330],[11,-6,315],[-8,-5,275],[-11,-6,220],[-16,-3,175]]),{density:12,scale:.97});
-ivy(d,P([[189,-7,343],[164,-13,343],[142,-16,341],[115,-17,333],[125,-18,312],[111,-17,287]]),{density:8,scale:1.07});
-ivy(d,P([[156,-18,338],[153,-19,322],[144,-18,302],[140,-17,289]]),{density:10,scale:.84});
-ivy(d,P([[228,-14,414],[235,-16,395],[247,-16,377],[262,-15,343],[270,-12,318],[273,-10,286]]),{density:11,scale:1.04});
-ivy(d,P([[634,25,345],[647,30,313],[641,27,267],[656,26,221],[662,28,183],[659,28,133],[669,30,91],[665,26,43]]),{density:11.5,scale:1.10});
-ivy(d,P([[633,30,352],[626,37,370],[603,40,393],[581,45,410],[565,45,411]]),{density:9,scale:1.10});
-ivy(d,P([[644,27,271],[655,26,254],[660,30,240],[677,33,221],[676,39,203]]),{density:10,scale:.88});
-ivy(d,P([[656,27,156],[674,31,142],[678,38,122],[684,43,113]]),{density:10,scale:.84});
-ivy(d,P([[616,44,77],[610,46,89],[592,42,110]]),{density:13,scale:.62});
-ivy(d,P([[17,-17,84],[6,-19,76],[-7,-18,54],[-8,-20,31]]),{density:9,scale:.82});
+vine([[57,-3,349],[22,-3,347],[-12,-5,344],[-24,-8,313],[-31,-8,266],[-37,-9,217],[-41,-8,179]],{density:12,scale:1});
+vine([[144,-7,345],[111,-13,346],[91,-16,341],[65,-17,337],[62,-18,312],[52,-17,293]],{density:8,scale:1.05});
+vine([[99,-18,342],[88,-19,320],[78,-18,302],[74,-17,291]],{density:10,scale:.85});
+vine([[154,-16,502],[170,-17,473],[185,-16,433],[206,-18,404],[228,-14,370],[242,-11,326]],{density:13,scale:1.02});
+vine([[658,50,451],[674,50,416],[686,53,375],[689,53,327],[697,51,279],[699,52,227],[696,57,181],[694,58,127],[687,56,74],[683,55,42]],{density:14.5,scale:1.08});
+vine([[673,55,416],[655,53,454],[630,52,476],[604,52,485],[587,52,472],[580,50,450]],{density:13,scale:1.03});
+vine([[677,57,374],[694,58,351],[699,55,318],[701,60,296]],{density:13,scale:.91});
+vine([[678,57,216],[666,51,187],[668,52,149]],{density:12,scale:.88});
+vine([[686,54,148],[695,58,128],[700,62,100],[700,62,87]],{density:12,scale:.79});
+vine([[-8,-15,107],[-23,-17,97],[-36,-18,72],[-36,-20,43]],{density:10,scale:.94});
 
 for(let i=0;i<30;i++){
-  const x = range(rng,-38,697);
-  const y = x>656 ? range(rng,-58,252) : range(rng,-87,-57);
-  const scale = range(rng,.29,1.05);
-  tuft(d,rng,x,y,4.2,scale);
+  const x = range(rng,-41,693);
+  const y = x>690 ? range(rng,-57,244) : range(rng,-86,-55);
+  tuft(d,rng,x,y,4.2,range(rng,.32,.94));
 }
-for(const [x,y,scale] of [[-21,-34,1.2],[11,-73,.9],[137,-45,.6],[264,-27,1],[289,-57,.8],[353,-84,.8],[608,-58,.75],[653,-16,.83],[684,43,1],[672,93,.7],[696,113,.75]])
+for(const [x,y,scale] of [[-33,-35,1.15],[-1,-71,.88],[112,-44,.6],[210,-27,.93],[293,-57,.82],
+  [378,-85,.78],[619,-60,.67],[657,-14,.82],[681,23,.91],[690,80,.72],[701,125,.78]])
   tuft(d,rng,x,y,4.2,scale);
 
 await mkdir(target,{recursive:true});

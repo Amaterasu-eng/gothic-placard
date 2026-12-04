@@ -14,8 +14,8 @@ export function random(seed) {
 export const range = (rng, a, b) => a + (b - a) * rng();
 export const pick = (rng, values) => values[Math.floor(rng() * values.length)];
 export const point = ([x, y, z]) => [
-  256 + x + .72 * y,
-  734 + .108 * x - .435 * y - z + .00074 * Math.max(0, z - 80) * y,
+  316 + .84 * x + .84 * y,
+  748 + .108 * x - .290 * y - z + .00050 * Math.max(0, z - 80) * y,
 ];
 export const front = (y, x = 0, z = 0) => (u, v) => point([x + u, y, z + v]);
 export const side = (x, y = 0, z = 0) => (u, v) => point([x, y + u, z + v]);
@@ -73,7 +73,7 @@ export class Drawing {
   svg({ background = false } = {}) {
     const backdrop = background ? `<path d="M0 0H${width}V${height}H0Z" fill="url(#studio)"/>
       <path d="M0 0H${width}V${height}H0Z" filter="url(#paper)" opacity=".16"/>
-      <ellipse cx="690" cy="759" rx="516" ry="79" fill="#1b1b24" filter="url(#shadow)" opacity=".38" transform="rotate(-5 690 759)"/>` : '';
+      <ellipse cx="666" cy="789" rx="478" ry="57" fill="#1b1b24" filter="url(#shadow)" opacity=".38" transform="rotate(-2 666 789)"/>` : '';
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="name description">
 <title id="name">The night apothecary</title>
 <desc id="description">An isometric Gothic shop with two slate gables, blue lancet windows, pale ivy, illuminated lanterns, market stalls, and a cobblestone plinth.</desc>
@@ -104,15 +104,20 @@ export class Drawing {
   <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".67" numOctaves="3" seed="91"/><feColorMatrix type="saturate" values="0"/></filter>
   <filter id="paint-finish" filterUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency=".084 .125" numOctaves="3" seed="231" result="edge-noise"/>
-    <feDisplacementMap in="SourceGraphic" in2="edge-noise" scale="2.75" xChannelSelector="R" yChannelSelector="G"/>
-    <feGaussianBlur stdDeviation=".22" result="painted"/>
+    <feDisplacementMap in="SourceGraphic" in2="edge-noise" scale="2.40" xChannelSelector="R" yChannelSelector="G"/>
+    <feGaussianBlur stdDeviation=".19" result="painted"/>
     <feTurbulence type="fractalNoise" baseFrequency=".35 .48" numOctaves="3" seed="186" result="pigment"/>
-    <feColorMatrix in="pigment" type="matrix" values="0 0 0 0 .12  0 0 0 0 .11  0 0 0 0 .16  .28 0 0 0 -.12" result="dark-grain"/>
+    <feColorMatrix in="pigment" type="matrix" values="0 0 0 0 .12  0 0 0 0 .11  0 0 0 0 .16  .22 0 0 0 -.097" result="dark-grain"/>
     <feComposite in="dark-grain" in2="painted" operator="atop" result="granulated"/>
-    <feColorMatrix in="pigment" type="matrix" values="0 0 0 0 .86  0 0 0 0 .83  0 0 0 0 .81  -.22 0 0 0 .127" result="light-grain"/>
+    <feColorMatrix in="pigment" type="matrix" values="0 0 0 0 .86  0 0 0 0 .83  0 0 0 0 .81  -.17 0 0 0 .098" result="light-grain"/>
     <feComposite in="light-grain" in2="granulated" operator="atop"/>
-    <!-- Preserve fully opaque interiors after the byte-rounded pigment composites. -->
-    <feComponentTransfer><feFuncA type="linear" slope="1.005"/></feComponentTransfer>
+    <!-- A mild paint-grade curve separates the timber shadows from worn highlights. -->
+    <feComponentTransfer>
+      <feFuncR type="table" tableValues="0 .223 .5 .778 1"/>
+      <feFuncG type="table" tableValues="0 .223 .5 .778 1"/>
+      <feFuncB type="table" tableValues="0 .223 .5 .778 1"/>
+      <feFuncA type="linear" slope="1.005"/>
+    </feComponentTransfer>
   </filter>
 </defs>
 ${backdrop}<g stroke-linejoin="round" stroke-linecap="round" filter="url(#paint-finish)">${this.parts.join('\n')}</g>
